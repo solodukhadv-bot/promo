@@ -1,0 +1,3278 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>JANNUR — Клуб покупок и призов | Telegram Mini App & Админ-панель</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Raleway:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            jannur: {
+              red: '#C9223F',
+              redDark: '#A51932',
+              black: '#000000',
+              graphite: '#2E2E2E',
+              slate: '#4E555E',
+              nude: '#d1baa6',
+              nudeLight: '#F4EDE6',
+              bg: '#F5F5F5'
+            }
+          },
+          fontFamily: {
+            display: ['Raleway', 'sans-serif'],
+            sans: ['Inter', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #EFEFEF;
+      color: #2E2E2E;
+      -webkit-tap-highlight-color: transparent;
+    }
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Raleway', sans-serif;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(201, 34, 63, 0.45); }
+      70% { transform: scale(1); box-shadow: 0 0 0 14px rgba(201, 34, 63, 0); }
+      100% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(201, 34, 63, 0); }
+    }
+    @keyframes scanLaser {
+      0%, 100% { top: 12%; }
+      50% { top: 84%; }
+    }
+    @keyframes stampIn {
+      0% { opacity: 0; transform: scale(2) rotate(-14deg); }
+      100% { opacity: 1; transform: scale(1) rotate(-8deg); }
+    }
+    .page-enter {
+      animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .btn-pulse {
+      animation: pulseRing 2.4s infinite;
+    }
+    .scan-laser {
+      animation: scanLaser 2s ease-in-out infinite;
+    }
+    .stamp-in {
+      animation: stampIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #d1baa6; border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Global Switcher Bar -->
+  <header id="globalHeader" class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-stone-200">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-jannur-red flex items-center justify-center shrink-0">
+          <svg viewBox="0 0 32 32" class="w-5 h-5 fill-white" aria-hidden="true">
+            <path d="M18.5 5C18.5 5 21 5 22 4C21.5 6.5 21.5 14 21.5 18.5C21.5 24 17.8 28 12.5 28C10 28 8 27 7 25.5C9.5 25.8 11.5 25 13 23.5C14.8 21.7 15.2 18.8 15.2 15.5V7.5C15.2 6 16.5 5 18.5 5Z"/>
+            <path d="M8.5 13.5C10.8 13.5 12.5 15.2 12.5 17.5V21C9.8 21 8 19.2 8 16.5C8 15.2 8.2 14.2 8.5 13.5Z"/>
+          </svg>
+        </div>
+        <div class="truncate">
+          <div class="font-display font-black text-sm sm:text-base tracking-wide text-black leading-none">JANNUR</div>
+          <div class="text-[10px] text-jannur-slate tracking-wider uppercase truncate">Shopping Mall · Астана</div>
+        </div>
+      </div>
+
+      <!-- Mode Switcher: Mini App vs Admin -->
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center bg-stone-100 p-1 rounded-xl border border-stone-200">
+          <button id="modeMiniAppBtn" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-jannur-red text-white shadow-sm">
+            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+            <span>Mini App</span>
+          </button>
+          <button id="modeAdminBtn" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-jannur-graphite hover:text-black">
+            <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
+            <span id="headerAdminLabel">Админка</span>
+            <span id="pendingBadgeHeader" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-amber-500 text-white font-bold">0</span>
+          </button>
+        </div>
+
+        <!-- Language Switcher RU / KZ -->
+        <div class="flex items-center bg-stone-100 p-1 rounded-xl border border-stone-200">
+          <button id="langRuBtn" class="px-2 py-1 rounded-lg text-[11px] font-bold transition bg-black text-white">RU</button>
+          <button id="langKzBtn" class="px-2 py-1 rounded-lg text-[11px] font-bold transition text-jannur-graphite hover:text-black">ҚАЗ</button>
+        </div>
+      </div>
+
+      <div class="hidden lg:flex items-center gap-2 text-xs text-jannur-slate shrink-0">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium border border-emerald-200">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span id="sheetsStatusLabel">Google Sheets Sync (Локальная БД)</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1">
+    <!-- ==================== MINI APP VIEW ==================== -->
+    <section id="miniAppSection" class="py-4 sm:py-6 px-2 sm:px-4 flex justify-center">
+      <div class="w-full max-w-[420px] bg-white rounded-[28px] shadow-2xl border border-stone-200 overflow-hidden flex flex-col min-h-[720px] max-h-[820px] relative">
+        <!-- Telegram Mini App Top Bar -->
+        <div class="bg-black text-white px-4 py-3 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2">
+            <button id="tgBackBtn" class="hidden w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <div>
+              <div class="font-display font-bold text-sm tracking-wide flex items-center gap-1.5">
+                JANNUR CLUB
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-jannur-red font-sans font-semibold">LIVE</span>
+              </div>
+              <div id="tgSubHeader" class="text-[11px] text-stone-400">пр. Абая, 48 · Бонус-бот</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="miniLangToggleBtn" class="text-[11px] font-bold text-white px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 transition">ҚАЗ</button>
+            <button id="resetDemoUserBtn" title="Сбросить сессию пользователя" class="text-[11px] text-stone-300 hover:text-white px-2 py-1 rounded-lg bg-white/10 transition flex items-center gap-1">
+              <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+              <span id="demoResetLabel">Демо</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mini App Dynamic Page Container -->
+        <div id="miniAppContent" class="flex-1 overflow-y-auto custom-scroll bg-jannur-bg relative"></div>
+
+        <!-- Mini App Bottom Navigation -->
+        <nav id="miniAppNav" class="bg-white border-t border-stone-200 px-2 py-1.5 grid grid-cols-4 gap-1 shrink-0">
+          <button data-page="home" class="mini-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition text-jannur-red">
+            <i data-lucide="home" class="w-5 h-5"></i>
+            <span id="navHomeLabel" class="text-[10px] font-semibold mt-0.5">Главная</span>
+          </button>
+          <button data-page="scanner" class="mini-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition text-jannur-slate hover:text-black">
+            <i data-lucide="upload" class="w-5 h-5"></i>
+            <span id="navScanLabel" class="text-[10px] font-semibold mt-0.5">Чек</span>
+          </button>
+          <button data-page="prizes" class="mini-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition text-jannur-slate hover:text-black relative">
+            <i data-lucide="gift" class="w-5 h-5"></i>
+            <span id="navPrizesLabel" class="text-[10px] font-semibold mt-0.5">Призы</span>
+            <span id="navPrizeBadge" class="hidden absolute top-1 right-4 w-4 h-4 rounded-full bg-jannur-red text-white text-[9px] font-bold flex items-center justify-center">0</span>
+          </button>
+          <button data-page="tickets" class="mini-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition text-jannur-slate hover:text-black">
+            <i data-lucide="ticket" class="w-5 h-5"></i>
+            <span id="navTicketsLabel" class="text-[10px] font-semibold mt-0.5">Билеты</span>
+          </button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- ==================== ADMIN PANEL VIEW ==================== -->
+    <section id="adminSection" class="hidden max-w-7xl mx-auto px-3 sm:px-6 py-5 space-y-5">
+      <div class="bg-white rounded-2xl p-2 shadow-sm border border-stone-200 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1">
+          <button data-admin-tab="dashboard" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-black text-white flex items-center gap-2 transition">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+            <span id="tabDashLabel">Дашборд</span>
+          </button>
+          <button data-admin-tab="moderation" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-jannur-graphite hover:bg-stone-100 flex items-center gap-2 transition">
+            <i data-lucide="receipt" class="w-4 h-4"></i>
+            <span id="tabModLabel">Журнал и модерация</span>
+            <span id="pendingBadgeTab" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-jannur-red text-white font-bold">0</span>
+          </button>
+          <button data-admin-tab="tenants" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-jannur-graphite hover:bg-stone-100 flex items-center gap-2 transition">
+            <i data-lucide="store" class="w-4 h-4"></i>
+            <span id="tabTenantsLabel">Арендаторы и Антифрод</span>
+          </button>
+          <button data-admin-tab="raffle" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-jannur-graphite hover:bg-stone-100 flex items-center gap-2 transition">
+            <i data-lucide="trophy" class="w-4 h-4"></i>
+            <span id="tabRaffleLabel">Призы и Розыгрыш</span>
+          </button>
+          <button data-admin-tab="sheets" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-jannur-graphite hover:bg-stone-100 flex items-center gap-2 transition">
+            <i data-lucide="table-2" class="w-4 h-4"></i>
+            <span id="tabSheetsLabel">Google Таблицы и Скрипт</span>
+          </button>
+        </div>
+        <div id="adminSyncHint" class="text-xs text-jannur-slate px-2 hidden lg:block">
+          Все изменения мгновенно отражаются в Mini App
+        </div>
+      </div>
+
+      <div id="adminContent" class="page-enter"></div>
+    </section>
+  </main>
+
+  <!-- Global In-Page Modal -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="modalCard" class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-stone-200 overflow-hidden page-enter">
+      <div class="px-5 py-4 border-b border-stone-100 flex items-center justify-between">
+        <h3 id="modalTitle" class="font-display font-bold text-lg text-black"></h3>
+        <button id="modalCloseBtn" class="w-8 h-8 rounded-full hover:bg-stone-100 flex items-center justify-center text-jannur-slate">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="modalBody" class="p-5 text-sm text-jannur-graphite max-h-[70vh] overflow-y-auto custom-scroll"></div>
+      <div id="modalFooter" class="px-5 py-3 bg-stone-50 border-t border-stone-100 flex justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <script>
+    // ==================== BILINGUAL I18N (RU / KZ) ====================
+    const I18N = {
+      ru: {
+        admin: 'Админка',
+        tgSub: 'пр. Абая, 48 · Бонус-бот',
+        demo: 'Демо',
+        navHome: 'Главная',
+        navScan: 'Чек',
+        navPrizes: 'Призы',
+        navTickets: 'Билеты',
+        tabDash: 'Дашборд',
+        tabMod: 'Журнал и модерация',
+        tabTenants: 'Арендаторы и Антифрод',
+        tabRaffle: 'Призы и Розыгрыш',
+        tabSheets: 'Google Таблицы и Скрипт',
+        syncHint: 'Все изменения мгновенно отражаются в Mini App',
+        onbTitle: 'Привет! Это клуб друзей ТЦ «Жаннур»',
+        onbSub: (amt) => `Совершай покупки в ТЦ «Жаннур»: каждые ${amt} за неделю (Пн–Вс) дают +1 билет на еженедельный розыгрыш, а от 1 билета ты получаешь гарантированный приз от партнёров в понедельник!`,
+        step1Title: 'Делай покупки в ТЦ «Жаннур»',
+        step1Sub: 'Более 100 магазинов, фуд-корт и развлечения',
+        step2Title: 'Загрузи фото чека',
+        step2Sub: 'OCR автоматически считает магазин, сумму, номер и дату чека',
+        step3Title: 'Приз каждый понедельник',
+        step3Sub: 'Гарантированный приз всем + розыгрыш за каждые 10 000 ₸',
+        agreePrefix: 'Я соглашаюсь с',
+        agreeLink: 'Правилами акции',
+        agreeSuffix: 'и обработкой персональных данных согласно законодательству РК.',
+        confirmPhone: 'Подтвердить номер в Telegram',
+        greet: 'Рады видеть,',
+        rulesBtn: 'Правила',
+        weekProgress: 'Прогресс до билета (Пн–Вс)',
+        prizeUnlocked: 'Билет открыт!',
+        of: 'из',
+        progressDone: 'Вы участвуете в розыгрыше! Каждые следующие 10 000 ₸ дают ещё 1 билет.',
+        progressSingle: (amt) => `До билета и гарантированного приза осталось ${amt}.`,
+        progressSum2: (rem) => `До билета и гарантированного приза осталось ${rem}.`,
+        scanBtnTitle: 'Загрузить фото чека',
+        scanBtnSub: 'Автораспознавание (OCR) магазина, суммы, даты и номера',
+        myPrizes: 'Мои призы',
+        noActivePrizes: 'Нет активных',
+        myTickets: 'Мои билеты',
+        raffleDateLabel: 'Розыгрыш',
+        mallBannerTitle: '100+ магазинов в ТЦ «Жаннур»',
+        mallBannerSub: '4 этажа шопинга и фуд-корт на 400 мест',
+        listBtn: 'Список',
+        scannerTitle: 'Загрузка фото чека',
+        scannerSub: 'Загрузите фото или PDF-файл чека — система автоматически определит магазин, итоговую сумму, номер чека и дату покупки.',
+        checkingOfd: 'Распознаём чек (OCR)...',
+        checkingOfdSub: 'Извлекаем магазин, итоговую сумму, номер чека и дату покупки',
+        pickPrizeNow: 'Выбрать гарантированный приз 🎁',
+        testScenarios: 'Тест сценариев (ОФД и Антифрод)',
+        ofdUrlLabel: 'Или вставьте ссылку из QR-кода ОФД вручную:',
+        ofdUrlBtn: 'Проверить ссылку',
+        photoTitle: 'QR-код затёрт или не считывается?',
+        photoBtn: 'Выбрать фото или PDF-чек',
+        prizesTitle: 'Мои призы',
+        prizesSub: 'Покажите QR-код или промокод на кассе партнёра',
+        noPrizesTitle: 'Пока нет призов',
+        noPrizesSub: (amt) => `Наберите от ${amt} за неделю (Пн–Вс), чтобы заработать минимум 1 билет — тогда в понедельник вы получите гарантированный приз и участвуете в розыгрыше.`,
+        validUntil: 'Действует до',
+        daysLeft: 'Осталось 6 дн. 23 ч.',
+        usedStamp: 'Использован',
+        promoLabel: 'Промокод',
+        redeemBtn: 'Погасить на кассе',
+        showQrBtn: 'Увеличить QR',
+        monthlyRaffle: 'Еженедельный розыгрыш',
+        ticketsUnit: 'билетов',
+        raffleDatePrefix: 'Дата проведения:',
+        myReceiptsTitle: 'История моих чеков',
+        storesTitle: 'Магазины-участники',
+        pointsUnit: 'точек',
+        searchStorePlaceholder: 'Поиск магазина в ТЦ «Жаннур»...',
+        allCat: 'Все',
+        camStart: 'Включить камеру',
+        camStop: 'Остановить камеру',
+        camTapHint: 'Нажмите, чтобы включить камеру и навести на QR-код',
+        camBlocked: 'Камера недоступна в этом окне. Используйте тестовые кнопки ниже или загрузите фото чека.'
+      },
+      kz: {
+        admin: 'Әкімшілік',
+        tgSub: 'Абай даңғ., 48 · Бонус-бот',
+        demo: 'Демо',
+        navHome: 'Басты бет',
+        navScan: 'Чек',
+        navPrizes: 'Сыйлықтар',
+        navTickets: 'Билеттер',
+        tabDash: 'Дашборд',
+        tabMod: 'Чектер журналы',
+        tabTenants: 'Жалға алушылар',
+        tabRaffle: 'Сыйлықтар мен Ұтыс',
+        tabSheets: 'Google Кестелер',
+        syncHint: 'Барлық өзгерістер Mini App-та лезде көрінеді',
+        onbTitle: 'Сәлем! Бұл «Жаннур» СОО достар клубы',
+        onbSub: (amt) => `«Жаннур» СОО-да сауда жасаңыз: апта ішіндегі (Дс–Жс) әр ${amt} +1 билет береді, ал кемінде 1 билет жинағандарға дүйсенбіде кепілді сыйлық беріледі!`,
+        step1Title: '«Жаннур» СОО-да сауда жасаңыз',
+        step1Sub: '100-ден астам дүкен, фуд-корт және ойын-сауық',
+        step2Title: 'Чек фотосын жүктеңіз',
+        step2Sub: 'OCR дүкен атауын, соманы, нөмірі мен күнін автоматты таниды',
+        step3Title: 'Әр дүйсенбіде сыйлық',
+        step3Sub: 'Барлығына кепілді сыйлық + әр 10 000 ₸ үшін билет',
+        agreePrefix: 'Мен',
+        agreeLink: 'Акция ережелерімен',
+        agreeSuffix: 'және ҚР заңнамасына сәйкес дербес деректерді өңдеумен келісемін.',
+        confirmPhone: 'Telegram арқылы нөмірді растау',
+        greet: 'Қош келдіңіз,',
+        rulesBtn: 'Ережелер',
+        weekProgress: 'Билетке дейінгі меже (Дс–Жс)',
+        prizeUnlocked: 'Билет ашылды!',
+        of: '/',
+        progressDone: 'Сіз ұтысқа қатысасыз! Әр келесі 10 000 ₸ тағы 1 билет береді.',
+        progressSingle: (amt) => `Билетке және кепілді сыйлыққа ${amt} қалды.`,
+        progressSum2: (rem) => `Билетке және кепілді сыйлыққа ${rem} қалды.`,
+        scanBtnTitle: 'Чек фотосын жүктеу',
+        scanBtnSub: 'OCR: дүкен, сома, нөмір және күнді автоматты тану',
+        myPrizes: 'Сыйлықтарым',
+        noActivePrizes: 'Белсенді жоқ',
+        myTickets: 'Билеттерім',
+        raffleDateLabel: 'Ұтыс күні',
+        mallBannerTitle: '«Жаннур» СОО-да 100+ дүкен',
+        mallBannerSub: '4 қабатты шопинг және 400 орындық фуд-корт',
+        listBtn: 'Тізім',
+        scannerTitle: 'Чек фотосын жүктеу',
+        scannerSub: 'Чектің фотосын немесе PDF-файлын жүктеңіз — жүйе дүкен атауын, қорытынды соманы, чек нөмірі мен күнін өзі табады.',
+        checkingOfd: 'Чек танылуда (OCR)...',
+        checkingOfdSub: 'Дүкен атауы, қорытынды сома, чек нөмірі мен сатып алу күні оқылуда',
+        pickPrizeNow: 'Кепілді сыйлықты таңдау 🎁',
+        testScenarios: 'Сценарийлерді тексеру (ОФД және Антифрод)',
+        ofdUrlLabel: 'Немесе ОФД QR-сілтемесін қолмен енгізіңіз:',
+        ofdUrlBtn: 'Сілтемені тексеру',
+        photoTitle: 'QR-код өшірілген немесе оқылмай ма?',
+        photoBtn: 'Фото немесе PDF-чек таңдау',
+        prizesTitle: 'Менің сыйлықтарым',
+        prizesSub: 'Серіктес кассасында QR-кодты немесе промокодты көрсетіңіз',
+        noPrizesTitle: 'Әзірге сыйлық жоқ',
+        noPrizesSub: (amt) => `Апта ішінде (Дс–Жс) кемінде ${amt} жинап, 1 билет алыңыз — дүйсенбіде кепілді сыйлық беріледі және ұтысқа қатысасыз.`,
+        validUntil: 'Жарамды мерзімі:',
+        daysLeft: '6 күн 23 сағ. қалды',
+        usedStamp: 'Қолданылды',
+        promoLabel: 'Промокод',
+        redeemBtn: 'Кассада өтеу',
+        showQrBtn: 'QR үлкейту',
+        monthlyRaffle: 'Апта сайынғы ұтыс',
+        ticketsUnit: 'билет',
+        raffleDatePrefix: 'Өткізу күні:',
+        myReceiptsTitle: 'Менің чектерім',
+        storesTitle: 'Қатысушы дүкендер',
+        pointsUnit: 'нүкте',
+        searchStorePlaceholder: '«Жаннур» СОО дүкенін іздеу...',
+        allCat: 'Барлығы',
+        camStart: 'Камераны қосу',
+        camStop: 'Камераны өшіру',
+        camTapHint: 'Камераны қосу үшін басып, QR-кодқа бағыттаңыз',
+        camBlocked: 'Бұл терезеде камера қолжетімсіз. Төмендегі тест түймелерін немесе фото жүктеуді қолданыңыз.'
+      }
+    };
+
+    function t(key, ...args) {
+      const dict = I18N[state.lang] || I18N.ru;
+      const val = dict[key] !== undefined ? dict[key] : I18N.ru[key];
+      return typeof val === 'function' ? val(...args) : val;
+    }
+
+    // ==================== STATE & GOOGLE SHEETS DATA MODEL ====================
+    const STORAGE_KEY = 'jannur_promo_state_v3';
+
+    const DEFAULT_STATE = {
+      lang: 'ru', // 'ru' | 'kz'
+      mode: 'miniapp', // 'miniapp' | 'admin'
+      miniPage: 'onboarding', // 'onboarding' | 'home' | 'scanner' | 'prizes' | 'tickets'
+      adminTab: 'dashboard', // 'dashboard' | 'moderation' | 'tenants' | 'raffle' | 'sheets'
+      gasUrl: '',
+      settings: {
+        thresholdAmount: 10000,
+        thresholdMode: 'sum2', // 'single' | 'sum2' — накопление суммы за неделю (Пн–Вс)
+        dailyLimit: 3,
+        raffleDate: '28.12.2026',
+        promoStart: '2026-12-21',
+        promoEnd: '2026-12-27',
+        currentWeekKey: '2026-W52',
+        currentWeekLabel: '21.12 – 27.12.2026 (Пн–Вс)',
+        nextMondayLabel: '28.12.2026',
+        simulateDrawWindow: false, // Демо-режим окна Вс 21:00 – Пн 10:00
+        cashierPin: '1234', // 4-значный ПИН-код арендатора для гашения промокода
+        adminIds: '', // Telegram ID администраторов через запятую
+        adminPhones: '' // Номера телефонов с доступом в админ-панель (например: +77015552489)
+      },
+      weekClosings: [],
+      currentUser: {
+        telegramId: '774920118',
+        name: 'Айгерим Н.',
+        phone: '+7 701 555 24 89',
+        registered: false,
+        agreedRules: false,
+        failedAttempts: 0,
+        blacklisted: false
+      },
+      tenants: [
+        { id: 't1', name: 'LC Waikiki', floor: '2 этаж', category: 'Одежда', bin: '140540012345', kkm: 'KKM-001928', address: 'г. Астана, пр. Абая, 48, ТЦ Жаннур' },
+        { id: 't2', name: 'Magnum Daily', floor: '1 этаж', category: 'Супермаркет', bin: '070740009182', kkm: 'KKM-008411', address: 'г. Астана, пр. Абая, 48, ТЦ Жаннур' },
+        { id: 't3', name: 'Coffee Boom', floor: '1 этаж', category: 'Кофейня', bin: '180240023411', kkm: 'KKM-004120', address: 'г. Астана, пр. Абая, 48, ТЦ Жаннур' },
+        { id: 't4', name: 'DeFacto', floor: '2 этаж', category: 'Одежда', bin: '150940005512', kkm: 'KKM-003319', address: 'г. Астана, пр. Абая, 48, ТЦ Жаннур' },
+        { id: 't5', name: 'Sulpak', floor: '3 этаж', category: 'Электроника', bin: '041140001122', kkm: 'KKM-007741', address: 'г. Астана, пр. Абая, 48, ТЦ Жаннур' },
+        { id: 't6', name: 'Bahandi Burger', floor: '4 этаж', category: 'Фуд-корт', bin: '190340018890', kkm: 'KKM-005201', address: 'г. Астана, пр. Абая, 48, ТЦ Жаннур' },
+        { id: 't7', name: 'Детский мир Marwin', floor: '3 этаж', category: 'Детская зона', bin: '110840004433', kkm: 'KKM-006110', address: 'г. Астана, пр. Абая, 48, ТЦ Жаннур' },
+        { id: 't8', name: 'Kari', floor: '2 этаж', category: 'Обувь', bin: '160140029910', kkm: 'KKM-002914', address: 'г. Астана, пр. Абая, 48, ТЦ Жаннур' }
+      ],
+      promoPool: [
+        { id: 'p1', category: 'guaranteed', code: 'JNR-CF-4821', type: 'Кофе в подарок (Coffee Boom)', status: 'Выдан', ownerTg: '774920118', expires: '03.01.2027', weekKey: '2026-W52' },
+        { id: 'p2', category: 'guaranteed', code: 'JNR-PK-9012', type: '2 часа парковки бесплатно', status: 'Свободен', ownerTg: '', expires: '31.01.2027', weekKey: '' },
+        { id: 'p3', category: 'guaranteed', code: 'JNR-CF-5519', type: 'Кофе в подарок (Coffee Boom)', status: 'Свободен', ownerTg: '', expires: '31.01.2027', weekKey: '' },
+        { id: 'p4', category: 'guaranteed', code: 'JNR-SK-7734', type: 'Скидка 15% у партнёров ТЦ', status: 'Свободен', ownerTg: '', expires: '31.01.2027', weekKey: '' },
+        { id: 'p5', category: 'guaranteed', code: 'JNR-PK-6102', type: '2 часа парковки бесплатно', status: 'Свободен', ownerTg: '', expires: '31.01.2027', weekKey: '' },
+        { id: 'p6', category: 'guaranteed', code: 'JNR-PK-3381', type: '2 часа парковки бесплатно', status: 'Погашен', ownerTg: '551029381', expires: '20.12.2026', weekKey: '2026-W51' },
+        { id: 'p7', category: 'unique', code: 'JNR-UNQ-1001', type: 'Сертификат LC Waikiki 25 000 ₸', status: 'Свободен', ownerTg: '', expires: '31.01.2027', weekKey: '' },
+        { id: 'p8', category: 'unique', code: 'JNR-UNQ-1002', type: 'Сертификат Sulpak 50 000 ₸', status: 'Свободен', ownerTg: '', expires: '31.01.2027', weekKey: '' },
+        { id: 'p9', category: 'unique', code: 'JNR-UNQ-1003', type: 'Подарочный бокс от арендаторов ТЦ', status: 'Свободен', ownerTg: '', expires: '31.01.2027', weekKey: '' },
+        { id: 'p10', category: 'unique', code: 'JNR-UNQ-1004', type: 'Сертификат DeFacto 20 000 ₸', status: 'Свободен', ownerTg: '', expires: '31.01.2027', weekKey: '' }
+      ],
+      receipts: [
+        {
+          id: 'r1',
+          date: '2026-12-16 14:20',
+          tgId: '551029381',
+          userName: 'Данияр К.',
+          phone: '+7 777 312 45 00',
+          store: 'Sulpak',
+          bin: '041140001122',
+          kkm: 'KKM-007741',
+          amount: 24900,
+          ofd: 'consumer.oofd.kz',
+          uniqueKey: 'FP881204_KKM007741_20261216_24900',
+          status: 'Принят',
+          reason: '',
+          ticketId: 'JNR-00101',
+          photoData: '',
+          weekKey: '2026-W52',
+          archived: false
+        },
+        {
+          id: 'r2',
+          date: '2026-12-16 16:05',
+          tgId: '882104412',
+          userName: 'Мадина С.',
+          phone: '+7 702 890 11 22',
+          store: 'LC Waikiki',
+          bin: '140540012345',
+          kkm: 'KKM-001928',
+          amount: 12400,
+          ofd: 'ofd.ttc.kz',
+          uniqueKey: 'FP440192_KKM001928_20261216_12400',
+          status: 'Принят',
+          reason: '',
+          ticketId: 'JNR-00102',
+          photoData: '',
+          weekKey: '2026-W52',
+          archived: false
+        },
+        {
+          id: 'r3',
+          date: '2026-12-16 17:40',
+          tgId: '339182019',
+          userName: 'Тимур А.',
+          phone: '+7 705 119 88 33',
+          store: 'Magnum Daily (фото)',
+          bin: '070740009182',
+          kkm: 'KKM-008411',
+          amount: 6850,
+          ofd: 'Фото (OCR < 85%)',
+          uniqueKey: 'PHOTO_339182019_1740',
+          status: 'На проверке',
+          reason: 'Затёрт QR-код, требуется визуальная проверка',
+          ticketId: '',
+          photoData: 'demo_receipt',
+          weekKey: '2026-W52',
+          archived: false
+        },
+        {
+          id: 'r4',
+          date: '2026-12-15 19:15',
+          tgId: '661920311',
+          userName: 'Алина Б.',
+          phone: '+7 707 401 77 19',
+          store: 'Сторонний магазин',
+          bin: '990140000111',
+          kkm: 'KKM-999001',
+          amount: 8200,
+          ofd: 'ofd1.kz',
+          uniqueKey: 'FP991022_KKM999001_20261215_8200',
+          status: 'Отклонён',
+          reason: 'БИН не найден в списке арендаторов ТЦ Жаннур',
+          ticketId: '',
+          photoData: '',
+          weekKey: '2026-W52',
+          archived: false
+        },
+        {
+          id: 'r5',
+          date: '2026-12-15 12:30',
+          tgId: '774920118',
+          userName: 'Айгерим Н.',
+          phone: '+7 701 555 24 89',
+          store: 'Coffee Boom',
+          bin: '180240023411',
+          kkm: 'KKM-004120',
+          amount: 3200,
+          ofd: 'consumer.oofd.kz',
+          uniqueKey: 'FP110293_KKM004120_20261215_3200',
+          status: 'Принят',
+          reason: 'Накопление в прогресс недели',
+          ticketId: 'JNR-00103',
+          photoData: '',
+          weekKey: '2026-W52',
+          archived: false
+        }
+      ],
+      users: [
+        { tgId: '774920118', name: 'Айгерим Н.', phone: '+7 701 555 24 89', tickets: 1, failedAttempts: 0, blacklisted: false, lastActive: '2026-12-16' },
+        { tgId: '551029381', name: 'Данияр К.', phone: '+7 777 312 45 00', tickets: 3, failedAttempts: 0, blacklisted: false, lastActive: '2026-12-16' },
+        { tgId: '882104412', name: 'Мадина С.', phone: '+7 702 890 11 22', tickets: 2, failedAttempts: 0, blacklisted: false, lastActive: '2026-12-16' },
+        { tgId: '339182019', name: 'Тимур А.', phone: '+7 705 119 88 33', tickets: 1, failedAttempts: 1, blacklisted: false, lastActive: '2026-12-16' },
+        { tgId: '991002841', name: 'Кассир (Персонал)', phone: '+7 700 123 00 01', tickets: 0, failedAttempts: 4, blacklisted: true, lastActive: '2026-12-14' }
+      ],
+      winners: [
+        { date: '30.11.2026', ticketId: 'JNR-00084', phoneMask: '+7 701 *** ** 41', name: 'Ерлан Т.', prize: 'Сертификат ТЦ Жаннур на 100 000 ₸' }
+      ],
+      chartDaily: [12, 19, 15, 24, 31, 46, 38],
+      moderationFilter: 'Все',
+      tenantSearch: '',
+      storeSearch: '',
+      storeCategory: 'Все',
+      scannerState: {
+        busy: false,
+        ocrProgress: 0,
+        ocrStatusText: '',
+        ocrDraft: null, // { photoData, fileName, storeName, bin, amount, receiptNumber, purchaseDate, confidence, rawText }
+        result: null
+      },
+      nextTicketSeq: 104
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return { ...DEFAULT_STATE, ...parsed };
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    let state = loadState();
+    let charts = { daily: null, tenants: null };
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    // ==================== UTILITIES ====================
+    function formatTenge(n) {
+      return Number(n || 0).toLocaleString('ru-RU') + ' ₸';
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-jannur-red text-white',
+        info: 'bg-black text-white',
+        warning: 'bg-amber-500 text-white'
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 page-enter ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${msg}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 250);
+      }, 3200);
+    }
+
+    function openModal(title, bodyHtml, footerHtml = '') {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = bodyHtml;
+      document.getElementById('modalFooter').innerHTML = footerHtml || `<button id="modalOkBtn" class="px-4 py-2 rounded-xl bg-black text-white text-xs font-semibold hover:bg-jannur-graphite">${state.lang === 'kz' ? 'Жабу' : 'Закрыть'}</button>`;
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+      lucide.createIcons();
+      const okBtn = document.getElementById('modalOkBtn');
+      if (okBtn) okBtn.addEventListener('click', closeModal);
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.add('hidden');
+    }
+
+    function normalizePhone(phone) {
+      let digits = String(phone || '').replace(/\D/g, '');
+      if (digits.length === 11 && digits.startsWith('8')) {
+        digits = '7' + digits.slice(1);
+      }
+      return digits;
+    }
+
+    function isAdminPhone(phone) {
+      const target = normalizePhone(phone);
+      if (!target) return false;
+      return String(state.settings.adminPhones || '')
+        .split(',')
+        .map(p => normalizePhone(p))
+        .filter(Boolean)
+        .includes(target);
+    }
+
+    function isAdminAccount(tgId, phone) {
+      const idStr = String(tgId || '').trim();
+      const idMatch = idStr && String(state.settings.adminIds || '')
+        .split(',')
+        .map(x => x.trim())
+        .filter(Boolean)
+        .includes(idStr);
+      return Boolean(idMatch || isAdminPhone(phone));
+    }
+
+    function isReceiptWindowClosed() {
+      if (state.settings.simulateDrawWindow) return true;
+      const now = new Date();
+      // Astana UTC+5
+      const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+      const astana = new Date(utcMs + 5 * 3600000);
+      const day = astana.getDay(); // 0 = Sun, 1 = Mon
+      const hour = astana.getHours();
+      return (day === 0 && hour >= 21) || (day === 1 && hour < 10);
+    }
+
+    function getUserWeeklySum(tgId = state.currentUser.telegramId) {
+      return state.receipts
+        .filter(r => r.tgId === tgId && r.status === 'Принят' && !r.archived)
+        .reduce((acc, r) => acc + Number(r.amount || 0), 0);
+    }
+
+    function getUserWeeklyTickets(tgId = state.currentUser.telegramId) {
+      const step = Math.max(1, Number(state.settings.thresholdAmount) || 10000);
+      return Math.floor(getUserWeeklySum(tgId) / step);
+    }
+
+    function getWeekEligibleParticipants() {
+      const step = Math.max(1, Number(state.settings.thresholdAmount) || 10000);
+      const map = new Map();
+      state.receipts
+        .filter(r => r.status === 'Принят' && !r.archived)
+        .forEach(r => {
+          if (!map.has(r.tgId)) {
+            map.set(r.tgId, {
+              tgId: r.tgId,
+              name: r.userName,
+              phone: r.phone,
+              weeklySum: 0,
+              receiptCount: 0
+            });
+          }
+          const entry = map.get(r.tgId);
+          entry.weeklySum += Number(r.amount || 0);
+          entry.receiptCount += 1;
+        });
+      return Array.from(map.values()).map(p => ({
+        ...p,
+        tickets: Math.floor(p.weeklySum / step),
+        hasGuaranteedThisWeek: state.promoPool.some(
+          pr => pr.category === 'guaranteed' && pr.ownerTg === p.tgId && pr.weekKey === state.settings.currentWeekKey
+        )
+      }));
+    }
+
+    function advanceWeekDates() {
+      const startStr = state.settings.promoStart || '2026-12-21';
+      const d = new Date(startStr + 'T12:00:00');
+      if (isNaN(d.getTime())) return;
+      d.setDate(d.getDate() + 7);
+      const dEnd = new Date(d.getTime());
+      dEnd.setDate(dEnd.getDate() + 6);
+      const dMon = new Date(d.getTime());
+      dMon.setDate(dMon.getDate() + 7);
+      const fmtIso = dt => dt.toISOString().slice(0, 10);
+      const fmtRuShort = dt => String(dt.getDate()).padStart(2, '0') + '.' + String(dt.getMonth() + 1).padStart(2, '0');
+      const fmtRuFull = dt => fmtRuShort(dt) + '.' + dt.getFullYear();
+      const weekNumMatch = String(state.settings.currentWeekKey || '2026-W52').match(/(\d{4})-W(\d+)/);
+      let yr = d.getFullYear();
+      let wk = weekNumMatch ? Number(weekNumMatch[2]) + 1 : 1;
+      if (wk > 52) { wk = 1; yr += 1; }
+      state.settings.promoStart = fmtIso(d);
+      state.settings.promoEnd = fmtIso(dEnd);
+      state.settings.currentWeekKey = `${yr}-W${String(wk).padStart(2, '0')}`;
+      state.settings.currentWeekLabel = `${fmtRuShort(d)} – ${fmtRuFull(dEnd)} (Пн–Вс)`;
+      state.settings.nextMondayLabel = fmtRuFull(dMon);
+      state.settings.raffleDate = fmtRuFull(dMon);
+    }
+
+    function getUserTodayCount() {
+      return state.receipts.filter(r => r.tgId === state.currentUser.telegramId && !r.archived && r.date.startsWith('2026-12-16')).length;
+    }
+
+    function getUserPrizes() {
+      return state.promoPool.filter(p => p.ownerTg === state.currentUser.telegramId);
+    }
+
+    function getUserTickets() {
+      return state.receipts.filter(r => r.tgId === state.currentUser.telegramId && r.status === 'Принят' && !r.archived);
+    }
+
+    function getUserAllReceipts() {
+      return state.receipts.filter(r => r.tgId === state.currentUser.telegramId);
+    }
+
+    function updateStaticLabels() {
+      document.getElementById('headerAdminLabel').textContent = t('admin');
+      document.getElementById('tgSubHeader').textContent = t('tgSub');
+      document.getElementById('demoResetLabel').textContent = t('demo');
+      document.getElementById('navHomeLabel').textContent = t('navHome');
+      document.getElementById('navScanLabel').textContent = t('navScan');
+      document.getElementById('navPrizesLabel').textContent = t('navPrizes');
+      document.getElementById('navTicketsLabel').textContent = t('navTickets');
+      document.getElementById('tabDashLabel').textContent = t('tabDash');
+      document.getElementById('tabModLabel').textContent = t('tabMod');
+      document.getElementById('tabTenantsLabel').textContent = t('tabTenants');
+      document.getElementById('tabRaffleLabel').textContent = t('tabRaffle');
+      document.getElementById('tabSheetsLabel').textContent = t('tabSheets');
+      document.getElementById('adminSyncHint').textContent = t('syncHint');
+
+      const isKz = state.lang === 'kz';
+      document.getElementById('langRuBtn').className = `px-2 py-1 rounded-lg text-[11px] font-bold transition ${!isKz ? 'bg-black text-white' : 'text-jannur-graphite hover:text-black'}`;
+      document.getElementById('langKzBtn').className = `px-2 py-1 rounded-lg text-[11px] font-bold transition ${isKz ? 'bg-black text-white' : 'text-jannur-graphite hover:text-black'}`;
+      document.getElementById('miniLangToggleBtn').textContent = isKz ? 'RU' : 'ҚАЗ';
+    }
+
+    function updateBadges() {
+      const pendingCount = state.receipts.filter(r => r.status === 'На проверке').length;
+      const b1 = document.getElementById('pendingBadgeHeader');
+      const b2 = document.getElementById('pendingBadgeTab');
+      [b1, b2].forEach(b => {
+        if (!b) return;
+        b.textContent = pendingCount;
+        b.classList.toggle('hidden', pendingCount === 0);
+      });
+
+      const activePrizes = getUserPrizes().filter(p => p.status === 'Выдан').length;
+      const npb = document.getElementById('navPrizeBadge');
+      if (npb) {
+        npb.textContent = activePrizes;
+        npb.classList.toggle('hidden', activePrizes === 0);
+      }
+    }
+
+    async function syncToGas(action, payload) {
+      if (!state.gasUrl || !state.gasUrl.startsWith('https://')) return;
+      try {
+        await fetch(state.gasUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, payload, ts: Date.now() })
+        });
+      } catch (err) {}
+    }
+
+    // ==================== CORE RECEIPT & ANTIFRAUD ENGINE ====================
+    function processReceiptAttempt({ storeName, bin, kkm, amount, ofd, uniqueKey, dateStr, receiptNumber = '', purchaseDate = '', ocrConfidence = 0, isPhoto = false, photoData = '' }) {
+      const user = state.currentUser;
+      const isKz = state.lang === 'kz';
+
+      const userRecord = state.users.find(u => u.tgId === user.telegramId);
+      if (user.blacklisted || (userRecord && userRecord.blacklisted)) {
+        return {
+          ok: false,
+          title: isKz ? 'Қатысу шектелген' : 'Доступ ограничен',
+          msg: isKz ? 'Сіздің аккаунтыңыз қара тізімде (СОО қызметкері / ереже бұзу).' : 'Ваш аккаунт находится в чёрном списке (персонал ТЦ / нарушение правил).'
+        };
+      }
+
+      if (isReceiptWindowClosed()) {
+        return {
+          ok: false,
+          title: isKz ? 'Жеңімпазды анықтау уақыты' : 'Идёт определение победителя',
+          msg: isKz ? 'Жексенбі 21:00-ден дүйсенбі 10:00-ге дейін чектер қабылданбайды (Астана уақыты). Қайта қабылдау дүйсенбі 10:00-де басталады.' : 'С воскресенья 21:00 до понедельника 10:00 (UTC+5) идёт определение победителей и рассылка призов. Приём чеков возобновится в понедельник в 10:00.'
+        };
+      }
+
+      if (getUserTodayCount() >= state.settings.dailyLimit) {
+        return {
+          ok: false,
+          title: isKz ? 'Тәуліктік лимит асты' : 'Превышен суточный лимит',
+          msg: isKz ? `Тәулігіне ${state.settings.dailyLimit} чектен артық тіркеуге болмайды.` : `Можно регистрировать не более ${state.settings.dailyLimit} чеков в сутки.`
+        };
+      }
+
+      if (isPhoto) {
+        const dupKey = receiptNumber ? `CHK_${receiptNumber.replace(/\s+/g, '')}_${purchaseDate || ''}` : '';
+        if (dupKey && state.receipts.some(r => r.uniqueKey === dupKey)) {
+          user.failedAttempts += 1;
+          if (userRecord) userRecord.failedAttempts += 1;
+          saveState();
+          return {
+            ok: false,
+            title: isKz ? 'Чек бұрын қолданылған' : 'Чек уже использован',
+            msg: isKz ? `№${receiptNumber} чегі жүйеде бұрын тіркелген.` : `Чек №${receiptNumber} уже был зарегистрирован ранее.`
+          };
+        }
+        const rec = {
+          id: 'r' + Date.now(),
+          date: dateStr || new Date().toISOString().slice(0, 16).replace('T', ' '),
+          purchaseDate: purchaseDate || '',
+          receiptNumber: receiptNumber || '',
+          tgId: user.telegramId,
+          userName: user.name,
+          phone: user.phone,
+          store: storeName || 'Не указан',
+          bin: bin || 'Требует проверки',
+          kkm: kkm || '—',
+          amount: Number(amount || 0),
+          ofd: ocrConfidence > 0 ? `Фото OCR (${ocrConfidence}%)` : 'Фото (ручная проверка)',
+          uniqueKey: dupKey || ('PHOTO_' + Date.now()),
+          status: 'На проверке',
+          reason: ocrConfidence > 0 ? `OCR распознал данные (${ocrConfidence}%), на модерации` : 'Отправлено на ручную модерацию маркетологу',
+          ticketId: '',
+          photoData: photoData || 'demo_receipt',
+          weekKey: state.settings.currentWeekKey,
+          archived: false
+        };
+        state.receipts.unshift(rec);
+        saveState();
+        syncToGas('addReceipt', rec);
+        return {
+          ok: true,
+          pending: true,
+          title: isKz ? 'Чек тексеруге жіберілді' : 'Чек отправлен на проверку',
+          msg: isKz ? 'Фото Google Дискке сақталды. Әкімші растаған соң бот хабарлама жіберіп, сыйлық береді!' : 'Фото сохранено на Google Диске. Как только администратор подтвердит чек, бот пришлёт уведомление и начислит приз!'
+        };
+      }
+
+      const isDuplicate = state.receipts.some(r => r.uniqueKey === uniqueKey);
+      if (isDuplicate) {
+        user.failedAttempts += 1;
+        if (userRecord) userRecord.failedAttempts += 1;
+        saveState();
+        return {
+          ok: false,
+          title: isKz ? 'Чек бұрын қолданылған' : 'Чек уже использован',
+          msg: isKz ? 'Бұл фискалды чек жүйеде бұрын тіркелген.' : 'Этот фискальный чек уже был зарегистрирован ранее.'
+        };
+      }
+
+      // Проверка по белому списку арендаторов отключена по требованию — решение принимает администратор
+      const tenant = state.tenants.find(t => t.bin === bin) || { name: storeName || 'ИП / ТОО', bin: bin || '—', kkm: kkm || '—' };
+
+      const threshold = Number(state.settings.thresholdAmount);
+      if (state.settings.thresholdMode === 'single' && amount < threshold) {
+        user.failedAttempts += 1;
+        if (userRecord) userRecord.failedAttempts += 1;
+        state.receipts.unshift({
+          id: 'r' + Date.now(),
+          date: dateStr || '2026-12-16 19:55',
+          tgId: user.telegramId,
+          userName: user.name,
+          phone: user.phone,
+          store: tenant.name,
+          bin,
+          kkm,
+          amount,
+          ofd,
+          uniqueKey,
+          status: 'Отклонён',
+          reason: `Сумма ${formatTenge(amount)} меньше порога ${formatTenge(threshold)}`,
+          ticketId: '',
+          photoData: ''
+        });
+        saveState();
+        return {
+          ok: false,
+          title: isKz ? 'Сома шекті мәннен аз' : 'Сумма меньше порога',
+          msg: isKz ? `Ереже бойынша ${formatTenge(threshold)} бастап бір чек қажет. Чек сомасы: ${formatTenge(amount)}.` : `По текущим правилам нужен один чек от ${formatTenge(threshold)}. Сумма в чеке: ${formatTenge(amount)}.`
+        };
+      }
+
+      const ticketId = `JNR-00${state.nextTicketSeq++}`;
+      const rec = {
+        id: 'r' + Date.now(),
+        date: dateStr || '2026-12-16 19:58',
+        tgId: user.telegramId,
+        userName: user.name,
+        phone: user.phone,
+        store: tenant.name,
+        bin,
+        kkm,
+        amount,
+        ofd,
+        uniqueKey,
+        status: 'Принят',
+        reason: '',
+        ticketId,
+        photoData: '',
+        weekKey: state.settings.currentWeekKey,
+        archived: false
+      };
+      state.receipts.unshift(rec);
+      if (userRecord) {
+        userRecord.tickets += 1;
+        userRecord.lastActive = '2026-12-16';
+      }
+
+      const newSum = getUserWeeklySum();
+      const alreadyHasPrizeThisWeek = getUserPrizes().length > 0;
+      const needPrizePick = newSum >= threshold && !alreadyHasPrizeThisWeek;
+
+      saveState();
+      syncToGas('addReceipt', rec);
+
+      return {
+        ok: true,
+        pending: false,
+        title: isKz ? 'Чек расталды!' : 'Чек подтверждён!',
+        msg: isKz ? `${tenant.name} дүкені · ${formatTenge(amount)}. Ай сайынғы ұтысқа ${ticketId} билеті берілді.` : `Магазин ${tenant.name} · ${formatTenge(amount)}. Начислен билет ${ticketId} на ежемесячный розыгрыш.`,
+        amount,
+        store: tenant.name,
+        ticketId,
+        needPrizePick
+      };
+    }
+
+    // ==================== MINI APP RENDERER ====================
+    function renderMiniApp() {
+      const container = document.getElementById('miniAppContent');
+      const nav = document.getElementById('miniAppNav');
+      const backBtn = document.getElementById('tgBackBtn');
+
+      if (!state.currentUser.registered) {
+        state.miniPage = 'onboarding';
+        nav.classList.add('hidden');
+        backBtn.classList.add('hidden');
+        renderOnboarding(container);
+      } else {
+        nav.classList.remove('hidden');
+        backBtn.classList.toggle('hidden', state.miniPage === 'home');
+        document.querySelectorAll('.mini-nav-btn').forEach(btn => {
+          const active = btn.dataset.page === state.miniPage;
+          btn.classList.toggle('text-jannur-red', active);
+          btn.classList.toggle('text-jannur-slate', !active);
+        });
+
+        if (state.miniPage === 'home') renderMiniHome(container);
+        else if (state.miniPage === 'scanner') renderMiniScanner(container);
+        else if (state.miniPage === 'prizes') renderMiniPrizes(container);
+        else if (state.miniPage === 'tickets') renderMiniTickets(container);
+      }
+
+      updateStaticLabels();
+      updateBadges();
+      lucide.createIcons();
+    }
+
+    function renderOnboarding(container) {
+      container.innerHTML = `
+        <div class="p-6 flex flex-col justify-between min-h-full bg-white page-enter">
+          <div>
+            <div class="rounded-3xl bg-gradient-to-br from-jannur-red to-jannur-redDark text-white p-6 shadow-lg relative overflow-hidden">
+              <div class="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-white/10"></div>
+              <div class="absolute -left-4 -bottom-8 w-24 h-24 rounded-full bg-black/10"></div>
+              <div class="relative z-10">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-medium mb-4">
+                  <span>${state.lang === 'kz' ? 'Абай даңғ., 48 · Астана' : 'пр. Абая, 48 · Астана'}</span>
+                </div>
+                <h1 class="font-display font-black text-2xl leading-tight mb-2">${t('onbTitle')}</h1>
+                <p class="text-sm text-white/90 leading-relaxed">${t('onbSub', formatTenge(state.settings.thresholdAmount))}</p>
+              </div>
+            </div>
+
+            <div class="mt-6 space-y-3">
+              <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-jannur-nudeLight/70 border border-jannur-nude/40">
+                <div class="w-8 h-8 rounded-xl bg-black text-white font-display font-bold flex items-center justify-center shrink-0">1</div>
+                <div>
+                  <div class="font-semibold text-sm text-black">${t('step1Title')}</div>
+                  <div class="text-xs text-jannur-slate mt-0.5">${t('step1Sub')}</div>
+                </div>
+              </div>
+              <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-jannur-nudeLight/70 border border-jannur-nude/40">
+                <div class="w-8 h-8 rounded-xl bg-black text-white font-display font-bold flex items-center justify-center shrink-0">2</div>
+                <div>
+                  <div class="font-semibold text-sm text-black">${t('step2Title')}</div>
+                  <div class="text-xs text-jannur-slate mt-0.5">${t('step2Sub')}</div>
+                </div>
+              </div>
+              <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-jannur-nudeLight/70 border border-jannur-nude/40">
+                <div class="w-8 h-8 rounded-xl bg-jannur-red text-white font-display font-bold flex items-center justify-center shrink-0">3</div>
+                <div>
+                  <div class="font-semibold text-sm text-black">${t('step3Title')}</div>
+                  <div class="text-xs text-jannur-slate mt-0.5">${t('step3Sub')}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-stone-100 space-y-3">
+            <label class="flex items-start gap-2.5 cursor-pointer select-none">
+              <input id="agreeRulesCb" type="checkbox" ${state.currentUser.agreedRules ? 'checked' : ''} class="mt-0.5 w-4 h-4 accent-jannur-red rounded" />
+              <span class="text-xs text-jannur-slate leading-relaxed">
+                ${t('agreePrefix')} <button type="button" id="openRulesLink" class="text-jannur-red underline font-medium">${t('agreeLink')}</button> ${t('agreeSuffix')}
+              </span>
+            </label>
+            <button id="requestContactBtn" class="w-full py-3.5 rounded-2xl bg-jannur-red hover:bg-jannur-redDark text-white font-display font-bold text-sm shadow-lg shadow-jannur-red/25 flex items-center justify-center gap-2 transition active:scale-[0.99]">
+              <i data-lucide="phone" class="w-4 h-4"></i>
+              <span>${t('confirmPhone')}</span>
+            </button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('openRulesLink').addEventListener('click', showRulesModal);
+
+      document.getElementById('agreeRulesCb').addEventListener('change', (e) => {
+        state.currentUser.agreedRules = e.target.checked;
+        saveState();
+      });
+
+      document.getElementById('requestContactBtn').addEventListener('click', () => {
+        if (!state.currentUser.agreedRules) {
+          showToast(state.lang === 'kz' ? 'Акция ережелерімен келісу белгісін қойыңыз' : 'Отметьте согласие с правилами акции', 'warning');
+          return;
+        }
+        state.currentUser.registered = true;
+        state.miniPage = 'home';
+        saveState();
+        if (isAdminAccount(state.currentUser.telegramId, state.currentUser.phone)) {
+          showToast(state.lang === 'kz' ? 'Телефон расталды — әкімші панелі ашылды!' : `Номер ${state.currentUser.phone} подтверждён — доступ в админ-панель открыт!`, 'success');
+          applyRoleVisibility('admin');
+          return;
+        }
+        showToast(state.lang === 'kz' ? `${state.currentUser.phone} нөмірі расталды!` : `Номер ${state.currentUser.phone} подтверждён!`, 'success');
+        renderMiniApp();
+      });
+    }
+
+    function showRulesModal() {
+      const isKz = state.lang === 'kz';
+      openModal(isKz ? '«Жаннур» СОО акция ережелері' : 'Правила акции ТЦ «Жаннур»', isKz ? `
+        <div class="space-y-2.5 text-xs leading-relaxed">
+          <p><strong>1. Ұйымдастырушы:</strong> «Жаннур» СОО, Астана қ., Абай даңғ., 48.</p>
+          <p><strong>2. Еженедельдік ұтыс:</strong> Дс–Жс аралығындағы әр ${formatTenge(state.settings.thresholdAmount)} = 1 билет. Билет саны ұтыс ықтималдығын арттырады, бірақ <strong>1 адам аптасына тек 1 бірегей сыйлық</strong> + 1 кепілді сыйлық ала алады.</p>
+          <p><strong>3. Кепілді сыйлық және кесте:</strong> Чектер <strong>жексенбі 21:00-ге</strong> дейін қабылданады. Жексенбі 21:00 – дүйсенбі 10:00 аралығында жеңімпаздар анықталады. Кемінде 1 билет (${formatTenge(state.settings.thresholdAmount)}) жинағандарға дүйсенбі 10:00-де кепілді сыйлық жіберіледі. Промокод <strong>1 апта (келесі ұтысқа дейін)</strong> жарамды, кейін пайдаланылмаған сыйлықтар жойылады.</p>
+          <p><strong>4. Дербес деректер:</strong> Телефон нөмірі мен Telegram ID тек жеңімпаздармен байланысу үшін қолданылады.</p>
+        </div>
+      ` : `
+        <div class="space-y-2.5 text-xs leading-relaxed">
+          <p><strong>1. Организатор:</strong> ТЦ «Жаннур», г. Астана, пр. Абая, 48.</p>
+          <p><strong>2. Еженедельный розыгрыш:</strong> Каждые ${formatTenge(state.settings.thresholdAmount)} за неделю (Пн–Вс) дают 1 билет. Больше билетов — выше шанс, но <strong>1 человек может выиграть только 1 уникальный приз</strong> (+ 1 гарантированный) за неделю.</p>
+          <p><strong>3. Гарантированный приз и график:</strong> Чеки принимаются до <strong>воскресенья 21:00</strong>. С <strong>воскресенья 21:00 до понедельника 10:00</strong> (UTC+5) идёт определение победителей. Участники с 1+ билетом (от ${formatTenge(state.settings.thresholdAmount)}) получают гарантированный приз в понедельник в 10:00. Промокод действует <strong>1 неделю (до следующего розыгрыша)</strong>, после чего неиспользованные призы сгорают.</p>
+          <p><strong>4. Персональные данные:</strong> Номер телефона и Telegram ID используются исключительно для связи с победителями и защиты от накруток.</p>
+        </div>
+      `);
+    }
+
+    function renderMiniHome(container) {
+      const weeklySum = getUserWeeklySum();
+      const threshold = Math.max(1, Number(state.settings.thresholdAmount) || 10000);
+      const ticketCount = Math.floor(weeklySum / threshold);
+      const remainder = weeklySum % threshold;
+      const toNext = threshold - remainder;
+      const pct = Math.min(100, Math.round((remainder / threshold) * 100));
+      const activePrizes = getUserPrizes().filter(p => p.status === 'Выдан');
+      const hasGuaranteedEligible = ticketCount >= 1;
+      const windowClosed = isReceiptWindowClosed();
+      const isKz = state.lang === 'kz';
+
+      container.innerHTML = `
+        <div class="p-4 space-y-4 page-enter">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs text-jannur-slate">${t('greet')}</div>
+              <div class="font-display font-bold text-lg text-black">${state.currentUser.name} 👋</div>
+            </div>
+            <button id="homeRulesBtn" class="px-3 py-1.5 rounded-xl bg-white border border-stone-200 text-xs font-medium text-jannur-graphite hover:bg-stone-50 flex items-center gap-1">
+              <i data-lucide="info" class="w-3.5 h-3.5 text-jannur-red"></i>
+              <span>${t('rulesBtn')}</span>
+            </button>
+          </div>
+
+          <div class="bg-white rounded-3xl p-5 shadow-sm border border-stone-200/80 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-jannur-slate">${t('weekProgress')}</span>
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${ticketCount > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-jannur-nudeLight text-jannur-graphite'}">
+                ${ticketCount > 0 ? `${ticketCount} ${t('ticketsUnit')}` : `${pct}%`}
+              </span>
+            </div>
+            <div class="flex items-end justify-between gap-2">
+              <div class="font-display font-black text-2xl text-black">
+                ${formatTenge(weeklySum)}
+              </div>
+              <div class="text-[11px] text-jannur-slate text-right leading-tight">
+                ${isKz ? `Келесі билетке: ${formatTenge(toNext)}` : `До след. билета: ${formatTenge(toNext)}`}
+              </div>
+            </div>
+            <div class="h-3 rounded-full bg-stone-100 overflow-hidden">
+              <div class="h-full rounded-full bg-gradient-to-r from-jannur-red to-rose-400 transition-all duration-700" style="width: ${pct}%"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-jannur-slate">
+              <span>${state.settings.currentWeekLabel}</span>
+              <span class="font-semibold text-black">1 билет / ${formatTenge(threshold)}</span>
+            </div>
+            <div class="text-[11px] ${windowClosed ? 'text-amber-700 font-semibold' : 'text-jannur-slate'} flex items-center gap-1.5">
+              <i data-lucide="clock" class="w-3.5 h-3.5 shrink-0"></i>
+              <span>${windowClosed
+                ? (isKz ? 'Жексенбі 21:00 – Дүйсенбі 10:00: жеңімпаздарды анықтау' : 'Пауза (Вс 21:00 – Пн 10:00): определение победителей')
+                : (isKz ? 'Чектер қабылданады: Дс 10:00 – Жс 21:00 (UTC+5)' : 'Приём чеков: Пн 10:00 – Вс 21:00 (UTC+5)')
+              }</span>
+            </div>
+            <div class="p-2.5 rounded-2xl ${hasGuaranteedEligible ? 'bg-emerald-50 border border-emerald-200 text-emerald-900' : 'bg-jannur-nudeLight/70 border border-jannur-nude text-jannur-graphite'} text-[11px] flex items-start gap-2">
+              <i data-lucide="gift" class="w-4 h-4 shrink-0 mt-0.5 ${hasGuaranteedEligible ? 'text-emerald-600' : 'text-jannur-red'}"></i>
+              <span>${hasGuaranteedEligible
+                ? (isKz ? `Кепілді сыйлық бекітілді! Тарату күні: ${state.settings.nextMondayLabel}.` : `Гарантированный приз закреплён! Рассылка в понедельник (${state.settings.nextMondayLabel}).`)
+                : (isKz ? `Кепілді сыйлық үшін кемінде 1 билет (${formatTenge(threshold)}) қажет. Қалғаны: ${formatTenge(toNext)}.` : `Для гарантированного приза нужен минимум 1 билет (от ${formatTenge(threshold)}). Осталось: ${formatTenge(toNext)}.`)
+              }</span>
+            </div>
+          </div>
+
+          <button id="goToScanBtn" class="w-full py-4 px-5 rounded-3xl ${windowClosed ? 'bg-stone-800 hover:bg-stone-700 shadow-sm' : 'bg-jannur-red hover:bg-jannur-redDark shadow-lg shadow-jannur-red/25 btn-pulse'} text-white flex items-center justify-between transition active:scale-[0.98]">
+            <div class="flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center">
+                <i data-lucide="${windowClosed ? 'hourglass' : 'camera'}" class="w-6 h-6"></i>
+              </div>
+              <div class="text-left">
+                <div class="font-display font-extrabold text-base">${windowClosed ? (isKz ? 'Жеңімпазды анықтау жүруде' : 'Идёт определение победителей') : t('scanBtnTitle')}</div>
+                <div class="text-xs text-white/85">${windowClosed ? (isKz ? 'Қайта қабылдау дүйсенбі 10:00-де' : 'Приём чеков откроется в Пн в 10:00') : t('scanBtnSub')}</div>
+              </div>
+            </div>
+            <i data-lucide="arrow-right" class="w-5 h-5"></i>
+          </button>
+
+          <div class="grid grid-cols-2 gap-3">
+            <button id="goPrizesCardBtn" class="bg-white rounded-2xl p-4 border border-stone-200/80 text-left hover:border-jannur-red/40 transition">
+              <div class="w-9 h-9 rounded-xl bg-jannur-nudeLight text-jannur-red flex items-center justify-center mb-2.5">
+                <i data-lucide="gift" class="w-5 h-5"></i>
+              </div>
+              <div class="font-display font-bold text-xl text-black">${activePrizes.length}</div>
+              <div class="text-xs font-semibold text-jannur-graphite">${t('myPrizes')}</div>
+              <div class="text-[11px] text-jannur-slate mt-0.5 truncate">${activePrizes.length ? activePrizes[0].type : t('noActivePrizes')}</div>
+            </button>
+
+            <button id="goTicketsCardBtn" class="bg-white rounded-2xl p-4 border border-stone-200/80 text-left hover:border-jannur-red/40 transition">
+              <div class="w-9 h-9 rounded-xl bg-stone-100 text-black flex items-center justify-center mb-2.5">
+                <i data-lucide="ticket" class="w-5 h-5"></i>
+              </div>
+              <div class="font-display font-bold text-xl text-black">${ticketCount}</div>
+              <div class="text-xs font-semibold text-jannur-graphite">${t('myTickets')}</div>
+              <div class="text-[11px] text-jannur-slate mt-0.5 truncate">${t('raffleDateLabel')} ${state.settings.nextMondayLabel}</div>
+            </button>
+          </div>
+
+          <div class="rounded-2xl bg-jannur-nude/35 border border-jannur-nude p-4 flex items-center justify-between gap-3">
+            <div>
+              <div class="font-display font-bold text-sm text-black">${t('mallBannerTitle')}</div>
+              <div class="text-xs text-jannur-graphite mt-0.5">${t('mallBannerSub')}</div>
+            </div>
+            <button id="goStoresLinkBtn" class="px-3 py-2 rounded-xl bg-black text-white text-xs font-semibold shrink-0 hover:bg-jannur-graphite">
+              ${t('listBtn')}
+            </button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('goToScanBtn').addEventListener('click', () => {
+        state.miniPage = 'scanner';
+        state.scannerState.result = null; state.scannerState.ocrDraft = null;
+        renderMiniApp();
+      });
+      document.getElementById('goPrizesCardBtn').addEventListener('click', () => {
+        state.miniPage = 'prizes';
+        renderMiniApp();
+      });
+      document.getElementById('goTicketsCardBtn').addEventListener('click', () => {
+        state.miniPage = 'tickets';
+        renderMiniApp();
+      });
+      document.getElementById('goStoresLinkBtn').addEventListener('click', () => {
+        state.miniPage = 'tickets';
+        renderMiniApp();
+      });
+      document.getElementById('homeRulesBtn').addEventListener('click', showRulesModal);
+    }
+
+    function renderMiniScanner(container) {
+      const s = state.scannerState;
+      const isKz = state.lang === 'kz';
+
+      let bodyHtml = '';
+      if (isReceiptWindowClosed()) {
+        bodyHtml = `
+          <div class="bg-white rounded-3xl p-6 text-center border border-amber-200 space-y-3 page-enter">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center">
+              <i data-lucide="hourglass" class="w-7 h-7"></i>
+            </div>
+            <div class="font-display font-bold text-lg text-black">${isKz ? 'Жеңімпазды анықтау уақыты' : 'Идёт определение победителей'}</div>
+            <p class="text-xs text-jannur-slate leading-relaxed">
+              ${isKz
+                ? 'Жексенбіде чектер <strong>21:00-ге</strong> дейін ғана қабылданады. <strong>Жексенбі 21:00 – Дүйсенбі 10:00</strong> аралығында ұтыс жеңімпаздары анықталып, кепілді сыйлықтар дайындалады.'
+                : 'В воскресенье чеки принимаются только до <strong>21:00</strong>. С <strong>21:00 воскресенья до 10:00 понедельника</strong> (UTC+5) мы подводим итоги и определяем победителей.'
+              }
+            </p>
+            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-100 text-xs font-semibold text-black">
+              <i data-lucide="clock" class="w-3.5 h-3.5 text-jannur-red"></i>
+              <span>${isKz ? 'Ашылуы: Дүйсенбі 10:00' : 'Возобновление: Понедельник, 10:00'}</span>
+            </div>
+          </div>
+        `;
+      } else if (s.busy) {
+        const pct = Math.max(5, Math.min(100, s.ocrProgress || 10));
+        bodyHtml = `
+          <div class="bg-white rounded-3xl p-6 text-center border border-stone-200 space-y-3.5 page-enter">
+            <div class="w-12 h-12 mx-auto rounded-full border-4 border-jannur-red/20 border-t-jannur-red animate-spin"></div>
+            <div>
+              <div class="font-display font-bold text-base text-black">${t('checkingOfd')}</div>
+              <div class="text-xs text-jannur-slate mt-1">${s.ocrStatusText || t('checkingOfdSub')}</div>
+            </div>
+            <div class="w-full bg-stone-100 rounded-full h-2.5 overflow-hidden">
+              <div class="bg-jannur-red h-full rounded-full transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+            <div class="text-[11px] font-mono text-jannur-slate">${pct}%</div>
+          </div>
+        `;
+      } else if (s.ocrDraft) {
+        const d = s.ocrDraft;
+        const confCls = d.confidence >= 75 ? 'bg-emerald-100 text-emerald-800' : (d.confidence >= 40 ? 'bg-amber-100 text-amber-800' : 'bg-stone-100 text-jannur-slate');
+        bodyHtml = `
+          <div class="bg-white rounded-3xl p-4 border border-stone-200 shadow-sm space-y-4 page-enter">
+            <div class="flex items-start gap-3">
+              <img src="${d.photoData}" alt="Фото чека" class="w-16 h-20 object-cover rounded-xl border border-stone-200 shrink-0" />
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="font-display font-bold text-sm text-black">${isKz ? 'OCR нәтижесі' : 'Распознанные данные'}</div>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${confCls}">${escapeHtml(d.sourceLabel || ('OCR ' + d.confidence + '%'))}</span>
+                </div>
+                <p class="text-[11px] text-jannur-slate mt-1 leading-snug">
+                  ${isKz ? 'Деректер автоматты түрде толтырылды (өзгертуге болмайды). Тексеріп, әкімшілікке жіберіңіз.' : 'Данные заполнены автоматически и заблокированы от редактирования. Решение о приёме примет администратор.'}
+                </p>
+              </div>
+            </div>
+
+            <div class="space-y-2.5 text-xs bg-stone-50/90 rounded-2xl p-3 border border-stone-200/80 overflow-hidden">
+              <div class="flex items-start justify-between gap-3 pb-2 border-b border-stone-200/70">
+                <span class="text-jannur-slate shrink-0">${isKz ? 'ИП / ТОО / Дүкен' : 'ИП / ТОО'}</span>
+                <span class="font-semibold text-black text-right break-words min-w-0">${d.storeName ? escapeHtml(d.storeName) : (isKz ? 'Танылмады' : 'Не распознано')}</span>
+              </div>
+              <div class="flex items-center justify-between gap-3 pb-2 border-b border-stone-200/70">
+                <span class="text-jannur-slate shrink-0">${isKz ? 'Қорытынды сома' : 'Итоговая сумма'}</span>
+                <span class="font-bold text-sm sm:text-base text-black text-right">${d.amount > 0 ? formatTenge(d.amount) : (isKz ? 'Танылмады' : 'Не распознано')}</span>
+              </div>
+              <div class="flex items-center justify-between gap-3 pb-2 border-b border-stone-200/70">
+                <span class="text-jannur-slate shrink-0">${isKz ? 'Чек нөмірі / ФП' : 'Номер чека / ФП'}</span>
+                <span class="font-mono font-semibold text-black text-right break-all min-w-0">${d.receiptNumber ? escapeHtml(d.receiptNumber) : '—'}</span>
+              </div>
+              <div class="flex items-start justify-between gap-3">
+                <span class="text-jannur-slate shrink-0">${isKz ? 'Сатып алу күні' : 'Дата покупки'}</span>
+                <span class="font-mono font-semibold text-black text-right break-words min-w-0">${d.purchaseDate ? escapeHtml(d.purchaseDate) : '—'}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 text-[10px] text-jannur-slate">
+              <i data-lucide="lock" class="w-3 h-3 shrink-0"></i>
+              <span>${isKz ? 'Қате болса, әкімші чектің фотосына қарап түзетеді.' : 'Если поле не распозналось, администратор уточнит его по фото при проверке.'}</span>
+            </div>
+
+            ${d.rawText ? `
+              <details class="text-[11px] text-jannur-slate bg-stone-50 rounded-xl p-2.5 border border-stone-100">
+                <summary class="cursor-pointer font-semibold text-jannur-graphite">${isKz ? 'Танылған мәтінді көру' : 'Показать распознанный текст OCR'}</summary>
+                <pre class="mt-2 whitespace-pre-wrap font-mono text-[10px] max-h-28 overflow-y-auto custom-scroll">${escapeHtml(d.rawText)}</pre>
+              </details>
+            ` : ''}
+
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button id="cancelOcrDraftBtn" type="button" class="py-3 rounded-2xl border border-stone-200 text-xs font-semibold text-jannur-graphite hover:bg-stone-50 transition">
+                ${isKz ? 'Басқа фото' : 'Другое фото'}
+              </button>
+              <button id="submitOcrDraftBtn" type="button" class="py-3 rounded-2xl bg-jannur-red hover:bg-jannur-redDark text-white font-display font-bold text-xs shadow-lg shadow-jannur-red/20 transition">
+                ${isKz ? 'Тексеруге жіберу' : 'Отправить на проверку'}
+              </button>
+            </div>
+          </div>
+        `;
+      } else if (s.result) {
+        const r = s.result;
+        bodyHtml = `
+          <div class="bg-white rounded-3xl p-5 border ${r.ok ? (r.pending ? 'border-amber-300' : 'border-emerald-300') : 'border-jannur-red/40'} space-y-3 page-enter">
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${r.ok ? (r.pending ? 'bg-amber-100 text-amber-600' : 'bg-emerald-100 text-emerald-600') : 'bg-rose-100 text-jannur-red'}">
+                <i data-lucide="${r.ok ? (r.pending ? 'clock' : 'check-circle-2') : 'alert-circle'}" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="font-display font-bold text-base text-black">${r.title}</div>
+                <p class="text-xs text-jannur-graphite mt-1 leading-relaxed">${r.msg}</p>
+              </div>
+            </div>
+            ${r.needPrizePick ? `
+              <button id="pickPrizeNowBtn" class="w-full py-3 rounded-2xl bg-jannur-red text-white font-display font-bold text-sm hover:bg-jannur-redDark transition">
+                ${t('pickPrizeNow')}
+              </button>
+            ` : ''}
+            <button id="uploadAnotherBtn" type="button" class="w-full py-2.5 rounded-2xl border border-stone-200 text-xs font-semibold text-black hover:bg-stone-50 transition">
+              ${isKz ? 'Тағы бір чек жүктеу' : 'Загрузить ещё один чек'}
+            </button>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="p-4 space-y-4 page-enter">
+          <div>
+            <h2 class="font-display font-bold text-xl text-black">${t('scannerTitle')}</h2>
+            <p class="text-xs text-jannur-slate mt-0.5">${t('scannerSub')}</p>
+          </div>
+
+          ${!s.busy && !s.ocrDraft ? `
+            <label class="block rounded-3xl bg-white border-2 border-dashed border-jannur-nude hover:border-jannur-red transition p-7 text-center cursor-pointer shadow-sm group">
+              <div class="w-16 h-16 mx-auto rounded-2xl bg-jannur-nudeLight group-hover:bg-jannur-red/10 text-jannur-red flex items-center justify-center mb-3.5 transition">
+                <i data-lucide="image-plus" class="w-8 h-8"></i>
+              </div>
+              <div class="font-display font-bold text-base text-black">${t('photoBtn')}</div>
+              <p class="text-xs text-jannur-slate mt-1.5 max-w-[260px] mx-auto">
+                ${isKz ? 'JPG, PNG, PDF форматтары · PDF-чектен мәтін бірден оқылады, фотоға OCR қосылады' : 'JPG, PNG, PDF · Из электронного PDF текст читается сразу, для фото и сканов работает OCR'}
+              </p>
+              <input id="photoReceiptInput" type="file" accept="image/*,application/pdf,.pdf" class="hidden" />
+            </label>
+
+            <div class="bg-jannur-nudeLight/60 rounded-2xl p-4 border border-jannur-nude/50 space-y-2">
+              <div class="text-xs font-bold text-black">${isKz ? 'OCR нені автоматты түрде таниды:' : 'Что распознаёт OCR автоматически:'}</div>
+              <div class="grid grid-cols-2 gap-2 text-[11px] text-jannur-graphite">
+                <div class="flex items-center gap-1.5"><i data-lucide="store" class="w-3.5 h-3.5 text-jannur-red"></i><span>${isKz ? 'Дүкен атауы' : 'Название магазина'}</span></div>
+                <div class="flex items-center gap-1.5"><i data-lucide="banknote" class="w-3.5 h-3.5 text-jannur-red"></i><span>${isKz ? 'Қорытынды сома' : 'Итоговая сумма'}</span></div>
+                <div class="flex items-center gap-1.5"><i data-lucide="hash" class="w-3.5 h-3.5 text-jannur-red"></i><span>${isKz ? 'Чек нөмірі / ФП' : 'Номер чека / ФП'}</span></div>
+                <div class="flex items-center gap-1.5"><i data-lucide="calendar" class="w-3.5 h-3.5 text-jannur-red"></i><span>${isKz ? 'Сатып алу күні' : 'Дата покупки'}</span></div>
+              </div>
+            </div>
+          ` : ''}
+
+          ${bodyHtml}
+        </div>
+      `;
+
+      const fileInput = document.getElementById('photoReceiptInput');
+      if (fileInput) {
+        fileInput.addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+          if (isPdf) {
+            const reader = new FileReader();
+            reader.onload = async () => {
+              await runPdfReceiptFlow(reader.result, file.name);
+            };
+            reader.readAsArrayBuffer(file);
+          } else {
+            const reader = new FileReader();
+            reader.onload = async () => {
+              await runPhotoOcrFlow(reader.result, file.name);
+            };
+            reader.readAsDataURL(file);
+          }
+        });
+      }
+
+      const pickBtn = document.getElementById('pickPrizeNowBtn');
+      if (pickBtn) pickBtn.addEventListener('click', openPrizePickerModal);
+
+      const uploadAnotherBtn = document.getElementById('uploadAnotherBtn');
+      if (uploadAnotherBtn) {
+        uploadAnotherBtn.addEventListener('click', () => {
+          state.scannerState.result = null;
+          state.scannerState.ocrDraft = null;
+          renderMiniApp();
+        });
+      }
+
+      const cancelDraftBtn = document.getElementById('cancelOcrDraftBtn');
+      if (cancelDraftBtn) {
+        cancelDraftBtn.addEventListener('click', () => {
+          state.scannerState.ocrDraft = null;
+          renderMiniApp();
+        });
+      }
+
+      const submitDraftBtn = document.getElementById('submitOcrDraftBtn');
+      if (submitDraftBtn) {
+        submitDraftBtn.addEventListener('click', () => {
+          const d = state.scannerState.ocrDraft;
+          if (!d) return;
+          const res = processReceiptAttempt({
+            isPhoto: true,
+            photoData: d.photoData,
+            storeName: d.storeName || 'Не распознано',
+            bin: d.bin || '—',
+            kkm: '—',
+            amount: Number(d.amount || 0),
+            receiptNumber: d.receiptNumber || '',
+            purchaseDate: d.purchaseDate || '',
+            ocrConfidence: d.confidence
+          });
+          state.scannerState.ocrDraft = null;
+          state.scannerState.result = res;
+          renderMiniApp();
+        });
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/"/g, '&quot;');
+    }
+
+    function preprocessReceiptImage(dataUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 1400;
+          const scale = img.width > maxW ? (maxW / img.width) : 1;
+          const cvs = document.createElement('canvas');
+          cvs.width = Math.round(img.width * scale);
+          cvs.height = Math.round(img.height * scale);
+          const ctx = cvs.getContext('2d');
+          ctx.drawImage(img, 0, 0, cvs.width, cvs.height);
+          // Grayscale + mild contrast stretch for thermal receipt text
+          const imageData = ctx.getImageData(0, 0, cvs.width, cvs.height);
+          const data = imageData.data;
+          for (let i = 0; i < data.length; i += 4) {
+            const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+            const contrasted = Math.max(0, Math.min(255, (gray - 128) * 1.45 + 128));
+            data[i] = data[i + 1] = data[i + 2] = contrasted;
+          }
+          ctx.putImageData(imageData, 0, 0);
+          resolve(cvs.toDataURL('image/png'));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    function parseMoneyNumber(raw) {
+      let str = String(raw || '').replace(/[\s\u00A0]+/g, '').replace(/^[=:]+/, '');
+      if (!str) return 0;
+      // Case 1: "20,000.00" -> comma is thousands separator, dot is decimal
+      if (/^\d{1,3}(,\d{3})+\.\d{1,2}$/.test(str)) {
+        str = str.replace(/,/g, '');
+      }
+      // Case 2: "24.900,00" -> dot is thousands separator, comma is decimal
+      else if (/^\d{1,3}(\.\d{3})+,\d{1,2}$/.test(str)) {
+        str = str.replace(/\./g, '').replace(',', '.');
+      }
+      // Case 3: "20,000" -> comma is thousands separator
+      else if (/^\d{1,3}(,\d{3})+$/.test(str)) {
+        str = str.replace(/,/g, '');
+      }
+      // Case 4: "21070,00" or "24900,0" -> comma is decimal separator
+      else {
+        str = str.replace(',', '.');
+      }
+      const val = parseFloat(str);
+      if (!isFinite(val) || val <= 0 || val >= 50000000) return 0;
+      return Math.round(val);
+    }
+
+    function parseReceiptOcrText(rawText) {
+      // Normalize tenge lookalikes (〒 U+3012) and non-breaking spaces
+      const text = String(rawText || '')
+        .replace(/\r/g, '')
+        .replace(/\u00A0/g, ' ')
+        .replace(/\u3012/g, '₸');
+      const lines = text.split('\n').map(l => l.trim()).filter(l => l.length >= 2);
+      const lower = text.toLowerCase();
+
+      // 1. BIN/IIN (12 digits, incl. spaced digits after БИН/ИИН/ЖСН/БСН/ИНН)
+      let bin = '';
+      const binLineMatch = text.match(/(?:бин|иин|жсн|бсн|инн)[^\d\n]{0,12}((?:\d\s*){12})/i);
+      if (binLineMatch) {
+        bin = binLineMatch[1].replace(/\s+/g, '');
+      } else {
+        const binMatch = text.replace(/rrn\s*[:\-]?\s*\d{12}/gi, '').match(/\b\d{12}\b/);
+        if (binMatch) bin = binMatch[0];
+      }
+
+      // 2. Store name / Legal entity (ИП / ТОО / ЖШС / Индивидуальный предприниматель / Организация)
+      let storeName = '';
+      if (bin) {
+        const byBin = state.tenants.find(tn => tn.bin === bin);
+        if (byBin) storeName = byBin.name;
+      }
+      if (!storeName) {
+        const orgMatch = text.match(/(?:организация|магазин|дүкен)\s*[:\-]\s*([^\n]{2,60})/i);
+        if (orgMatch && orgMatch[1]) {
+          storeName = orgMatch[1].replace(/[«»"'`]/g, '').trim().slice(0, 60);
+        }
+      }
+      if (!storeName) {
+        const byName = state.tenants.find(tn => lower.includes(tn.name.toLowerCase()));
+        if (byName) storeName = byName.name;
+      }
+      if (!storeName) {
+        for (let i = 0; i < Math.min(lines.length, 10); i++) {
+          const l = lines[i];
+          if (/индивидуальный\s+предприниматель/i.test(l)) {
+            let combined = l;
+            if ((l.match(/["«]/g) || []).length % 2 === 1 && lines[i + 1]) {
+              combined = l + ' ' + lines[i + 1];
+            }
+            storeName = combined.replace(/["«»'`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+            break;
+          }
+          if (/(?:^|\s)(?:тоо|ип|ао|жшс|шш|llc)(?:\s|$|[«"'])/i.test(l)) {
+            storeName = l.replace(/[«»"'`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+            break;
+          }
+        }
+      }
+      if (!storeName) {
+        const headerLine = lines.find(l =>
+          /[а-яәіңғүұқөһa-z]{3,}/i.test(l) &&
+          !/^(?:чек|касс|бин|иин|фискал|рнм|знм|дата|время|продажа|оплата|итого|добро пожаловать|приход|астана|halyk|смена|ауысым|сату)/i.test(l)
+        );
+        if (headerLine) storeName = headerLine.slice(0, 60);
+      }
+
+      // 3. Total amount (STRICT PRIORITY so "ИТОГ: 24 900" beats "Всего оплачено: 40 000" and "Скидка: 27 590")
+      let amount = 0;
+      const numToken = '(\\d[\\d ,.]{0,14}\\d|\\d+)';
+      const tierPatterns = [
+        // Tier 1: ИТОГ / ИТОГО / ЖИЫНЫ / БАРЛЫҒЫ / К ОПЛАТЕ / ТӨЛЕУГЕ (handles "=33268.00", "20,000.00", "24 900,00 ₸")
+        new RegExp(`(?:итого\\s+к\\s+оплате|барлы[ғг]ы\\s*\\/\\s*итого|жиыны\\s*\\/\\s*итог[о]?|итог[о]?|барлы[ғг]ы|т[өо]леуге|к\\s+оплате|total)[^\\d=\\n]{0,18}[=:]?\\s*${numToken}`, 'gi'),
+        // Tier 2: СОМАСЫ / СУММА (Halyk POS slips: "СОМАСЫ / СУММА  41 490 тг.")
+        new RegExp(`(?:сомасы\\s*\\/\\s*сумма|сумма|сомасы)\\s*(?:[:=]?\\s*)${numToken}`, 'gi'),
+        // Tier 3: Банковская карта / КАРТАМЕН / Наличными (fallback when total line is unreadable)
+        new RegExp(`(?:банковская\\s+карта|картамен\\s*\\/\\s*картой|плат\\.?\\s*картой|безналичными)\\s*[:=]?\\s*${numToken}`, 'gi'),
+        // Tier 4: Bare currency amount (Kaspi Pay: "1 050 ₸" at the top)
+        new RegExp(`${numToken}\\s*(?:₸|тг\\.?|тнг\\.?|kzt)`, 'gi')
+      ];
+
+      for (const re of tierPatterns) {
+        let m;
+        const found = [];
+        while ((m = re.exec(text)) !== null) {
+          const val = parseMoneyNumber(m[1]);
+          if (val > 0) found.push(val);
+        }
+        if (found.length > 0) {
+          // For Tier 1/2/3 take the first valid match (or max if multiple identical totals); avoids picking "Сдача" / "Всего оплачено"
+          amount = found[0];
+          break;
+        }
+      }
+
+      // 4. Receipt number / Fiscal mark / RRN (prioritize fiscal check # and FP over shift check #3)
+      let receiptNumber = '';
+      const numPatterns = [
+        // Webkassa fiscal check # (may wrap across newline: "Фискальный чек\n№1461228818365")
+        /(?:фискальді\s+чек\s*\/\s*)?фискальн(?:ый|ое)\s+чек[\s\n:]*№\s*([0-9]{4,20})/i,
+        // Kaspi Pay: "№ чека 1 5"
+        /№\s*(?:чека|чек|квитанции|талона)\s*[:\-]?\s*([0-9](?:[0-9]| (?=[0-9](?![./\-]))){0,15})/i,
+        // "ЧЕК ПРОДАЖ № 4245" / "Чек: #55881310" / "Чек №5647" / "Чек/Чек №3"
+        /(?:чек\s+продаж[и]?|чек\s*\/\s*чек|чек|receipt)\s*[:\-]?\s*(?:№|#|no\.?)\s*[:\-]?\s*([0-9]{1,20})(?![0-9])/i,
+        // Fiscal mark ФБ / ФП
+        /(?:фб\s*\/\s*фп|фп|фискальный\s+признак|фискалды[қк]\s+белгі)\s*[:№#\s\-]*([0-9]{4,20})/i,
+        // Halyk POS slip RRN
+        /\brrn\s*[:\-]?\s*([0-9]{8,16})/i,
+        // Generic "#33659" or "№ 15"
+        /(?:#|№)\s*([0-9]{2,20})/i
+      ];
+      for (const re of numPatterns) {
+        const nm = text.match(re);
+        if (nm && nm[1]) {
+          receiptNumber = nm[1].replace(/\s+/g, '').trim();
+          if (receiptNumber) break;
+        }
+      }
+
+      // 5. Purchase date & time
+      let purchaseDate = '';
+      // 5a. Prefer explicit labels: "От: 19.08.2026 13:37", "Дата: 28.08.2026 15:08", "Время: 11.08.2026 14:23:06"
+      const labeledDate = text.match(/(?:от|к[үу]ні\s*\/\s*дата|дата|уа[қк]ыты\s*\/\s*время|время)\s*[:\-]?\s*(\d{2}[./\-]\d{2}[./\-]\d{2,4})(?:[\s,]+(?:уа[қк]ыт\s*\/\s*время\s*[:\-]?\s*)?(\d{2}:\d{2}(?::\d{2})?))?/i);
+      if (labeledDate) {
+        let dPart = labeledDate[1].replace(/\.$/, '');
+        if (/^\d{2}[./\-]\d{2}[./\-]\d{2}$/.test(dPart)) {
+          dPart = dPart.slice(0, -2) + '20' + dPart.slice(-2);
+        }
+        purchaseDate = labeledDate[2] ? `${dPart} ${labeledDate[2]}` : dPart;
+      }
+      // 5b. Generic numeric date (4-digit or 2-digit year, e.g. "20.08.26. 12:01:48" or "12.08.2026 19:31")
+      if (!purchaseDate) {
+        const numDateMatch = text.match(/(\d{2}[./\-]\d{2}[./\-]\d{4}|\d{4}[./\-]\d{2}[./\-]\d{2}|\d{2}[./\-]\d{2}[./\-]\d{2}\.?)(?:[\s,]+(\d{2}:\d{2}(?::\d{2})?))?/);
+        if (numDateMatch) {
+          let dPart = numDateMatch[1].replace(/\.$/, '');
+          if (/^\d{2}[./\-]\d{2}[./\-]\d{2}$/.test(dPart)) {
+            dPart = dPart.slice(0, -2) + '20' + dPart.slice(-2);
+          }
+          purchaseDate = numDateMatch[2] ? `${dPart} ${numDateMatch[2]}` : dPart;
+        }
+      }
+      // 5c. Month name date (Kaspi Pay: "18 декабря 2026, 13:14")
+      if (!purchaseDate) {
+        const monthDateMatch = text.match(/(\d{1,2}\s+(?:январ[яь]|феврал[яь]|март[а]?|апрел[яь]|ма[яй]|июн[яь]|июл[яь]|август[а]?|сентябр[яь]|октябр[яь]|ноябр[яь]|декабр[яь]|қаңтар|ақпан|наурыз|сәуір|мамыр|маусым|шілде|тамыз|қыркүйек|қазан|қараша|желтоқсан)\s+\d{4})(?:[\s,]+(\d{2}:\d{2}))?/i);
+        if (monthDateMatch) {
+          purchaseDate = monthDateMatch[2] ? `${monthDateMatch[1]}, ${monthDateMatch[2]}` : monthDateMatch[1];
+        }
+      }
+
+      return { storeName, bin, amount, receiptNumber, purchaseDate };
+    }
+
+    async function runPdfReceiptFlow(arrayBuffer, fileName) {
+      const isKz = state.lang === 'kz';
+      state.scannerState.busy = true;
+      state.scannerState.result = null;
+      state.scannerState.ocrDraft = null;
+      state.scannerState.ocrProgress = 15;
+      state.scannerState.ocrStatusText = isKz ? 'PDF-чек ашылуда...' : 'Открываем PDF-чек...';
+      renderMiniApp();
+
+      let rawText = '';
+      let previewDataUrl = '';
+      let confidence = 0;
+      let sourceLabel = 'PDF';
+
+      if (typeof pdfjsLib !== 'undefined') {
+        try {
+          if (pdfjsLib.GlobalWorkerOptions && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          }
+          const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
+          const totalPages = Math.min(pdf.numPages, 2);
+
+          // 1. Extract embedded text preserving line breaks
+          const textParts = [];
+          for (let p = 1; p <= totalPages; p++) {
+            const page = await pdf.getPage(p);
+            const tc = await page.getTextContent();
+            let lastY = null;
+            let pageLines = '';
+            for (const item of tc.items) {
+              const y = item.transform ? Math.round(item.transform[5]) : null;
+              if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
+                pageLines += '\n';
+              } else if (pageLines && !pageLines.endsWith('\n') && !pageLines.endsWith(' ')) {
+                pageLines += ' ';
+              }
+              pageLines += item.str;
+              lastY = y;
+            }
+            textParts.push(pageLines.trim());
+          }
+          rawText = textParts.join('\n').trim();
+
+          // 2. Render first page as PNG preview for review card & admin moderation
+          state.scannerState.ocrProgress = 50;
+          state.scannerState.ocrStatusText = isKz ? 'PDF алдын ала қарау жасалуда...' : 'Формируем превью PDF-страницы...';
+          renderMiniApp();
+
+          const firstPage = await pdf.getPage(1);
+          const viewport = firstPage.getViewport({ scale: 2.0 });
+          const cvs = document.createElement('canvas');
+          cvs.width = viewport.width;
+          cvs.height = viewport.height;
+          const ctx = cvs.getContext('2d');
+          await firstPage.render({ canvasContext: ctx, viewport }).promise;
+          previewDataUrl = cvs.toDataURL('image/png');
+
+          if (rawText.replace(/\s+/g, '').length >= 20) {
+            confidence = 98;
+            sourceLabel = 'PDF Text';
+          } else if (previewDataUrl) {
+            // Scanned PDF without text layer — fallback to Tesseract OCR
+            state.scannerState.ocrProgress = 65;
+            state.scannerState.ocrStatusText = isKz ? 'Сканерленген PDF — OCR іске қосылды...' : 'Скан PDF — запускаем OCR...';
+            renderMiniApp();
+            await runPhotoOcrFlow(previewDataUrl, fileName);
+            return;
+          }
+        } catch (err) {
+          confidence = 0;
+          sourceLabel = 'PDF';
+        }
+      }
+
+      const parsed = parseReceiptOcrText(rawText);
+      state.scannerState.busy = false;
+      state.scannerState.ocrProgress = 0;
+      state.scannerState.ocrDraft = {
+        photoData: previewDataUrl || 'demo_receipt',
+        fileName,
+        storeName: parsed.storeName,
+        bin: parsed.bin,
+        amount: parsed.amount,
+        receiptNumber: parsed.receiptNumber,
+        purchaseDate: parsed.purchaseDate,
+        confidence,
+        sourceLabel,
+        rawText
+      };
+      renderMiniApp();
+    }
+
+    async function runPhotoOcrFlow(dataUrl, fileName) {
+      const isKz = state.lang === 'kz';
+      state.scannerState.busy = true;
+      state.scannerState.result = null;
+      state.scannerState.ocrDraft = null;
+      state.scannerState.ocrProgress = 8;
+      state.scannerState.ocrStatusText = isKz ? 'Фото контрастын күшейту...' : 'Улучшаем контраст фото...';
+      renderMiniApp();
+
+      const processedUrl = await preprocessReceiptImage(dataUrl);
+      let rawText = '';
+      let confidence = 0;
+
+      if (typeof Tesseract !== 'undefined') {
+        try {
+          const ocrPromise = Tesseract.recognize(processedUrl, 'rus+eng', {
+            logger: (info) => {
+              if (info && info.status) {
+                if (typeof info.progress === 'number') {
+                  state.scannerState.ocrProgress = Math.max(12, Math.round(info.progress * 100));
+                }
+                if (info.status === 'recognizing text') {
+                  state.scannerState.ocrStatusText = isKz ? 'Мәтін мен цифрларды оқу...' : 'Распознаём текст и цифры...';
+                } else if (info.status.includes('loading')) {
+                  state.scannerState.ocrStatusText = isKz ? 'OCR модулі жүктелуде...' : 'Загрузка OCR-модуля...';
+                }
+                renderMiniApp();
+              }
+            }
+          });
+          const timeoutPromise = new Promise((_, rej) => setTimeout(() => rej(new Error('OCR timeout')), 25000));
+          const res = await Promise.race([ocrPromise, timeoutPromise]);
+          rawText = (res && res.data && res.data.text) ? res.data.text : '';
+          confidence = Math.round((res && res.data && res.data.confidence) || 0);
+        } catch (err) {
+          confidence = 0;
+        }
+      }
+
+      const parsed = parseReceiptOcrText(rawText);
+      state.scannerState.busy = false;
+      state.scannerState.ocrProgress = 0;
+      state.scannerState.ocrDraft = {
+        photoData: dataUrl,
+        fileName,
+        storeName: parsed.storeName,
+        bin: parsed.bin,
+        amount: parsed.amount,
+        receiptNumber: parsed.receiptNumber,
+        purchaseDate: parsed.purchaseDate,
+        confidence,
+        rawText
+      };
+      renderMiniApp();
+    }
+
+    function runScanFlow(payload) {
+      state.scannerState.busy = true;
+      state.scannerState.result = null; state.scannerState.ocrDraft = null;
+      renderMiniApp();
+
+      setTimeout(() => {
+        state.scannerState.busy = false;
+        const res = processReceiptAttempt(payload);
+        state.scannerState.result = res;
+        renderMiniApp();
+
+        if (res.ok && !res.pending) {
+          try {
+            confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 }, colors: ['#C9223F', '#d1baa6', '#000000'] });
+          } catch (e) {}
+          if (res.needPrizePick) {
+            setTimeout(openPrizePickerModal, 450);
+          }
+        }
+      }, 900);
+    }
+
+    function openPrizePickerModal() {
+      const isKz = state.lang === 'kz';
+      const freePrizes = state.promoPool.filter(p => p.status === 'Свободен' && (p.category || 'guaranteed') === 'guaranteed');
+      const types = [...new Set(freePrizes.map(p => p.type))];
+
+      if (types.length === 0) {
+        openModal(isKz ? 'Сыйлықтар таусылды' : 'Призы временно закончились', '<p class="text-xs">Свободные промокоды в пуле закончились.</p>');
+        return;
+      }
+
+      openModal(isKz ? 'Кепілді сыйлықты таңдаңыз' : 'Выберите гарантированный приз', `
+        <p class="text-xs text-jannur-slate mb-3">${isKz ? 'Апталық меже орындалды! Бір сыйлық таңдаңыз:' : 'Вы выполнили порог недели! Выберите один подарок:'}</p>
+        <div class="space-y-2.5">
+          ${types.map(t => `
+            <button data-prize-type="${t}" class="claim-prize-btn w-full p-3.5 rounded-2xl border border-stone-200 hover:border-jannur-red hover:bg-jannur-nudeLight/50 text-left flex items-center justify-between transition">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-jannur-red/10 text-jannur-red flex items-center justify-center">
+                  <i data-lucide="gift" class="w-4 h-4"></i>
+                </div>
+                <div class="font-semibold text-sm text-black">${t}</div>
+              </div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-jannur-slate"></i>
+            </button>
+          `).join('')}
+        </div>
+      `, `<span class="text-[11px] text-jannur-slate">${isKz ? 'Аптасына 1 сыйлық' : '1 приз в календарную неделю'}</span>`);
+
+      document.querySelectorAll('.claim-prize-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const chosenType = btn.dataset.prizeType;
+          const promo = state.promoPool.find(p => p.status === 'Свободен' && (p.category || 'guaranteed') === 'guaranteed' && p.type === chosenType);
+          if (promo) {
+            promo.status = 'Выдан';
+            promo.ownerTg = state.currentUser.telegramId;
+            promo.weekKey = state.settings.currentWeekKey;
+            saveState();
+            syncToGas('claimPrize', promo);
+            closeModal();
+            showToast(isKz ? `«${chosenType}» сыйлығы қосылды!` : `Приз «${chosenType}» добавлен в Мои призы!`, 'success');
+            state.miniPage = 'prizes';
+            renderMiniApp();
+          }
+        });
+      });
+    }
+
+    function renderMiniPrizes(container) {
+      const myPrizes = getUserPrizes();
+      const guaranteed = myPrizes.filter(p => (p.category || 'guaranteed') === 'guaranteed');
+      const unique = myPrizes.filter(p => p.category === 'unique');
+      const isKz = state.lang === 'kz';
+
+      const renderPrizeCard = (p) => {
+        const isUsed = p.status === 'Погашен';
+        const isExpired = p.status === 'Сгорел';
+        const isInactive = isUsed || isExpired;
+        const isUnique = p.category === 'unique';
+        const stampText = isExpired ? (isKz ? 'Мерзімі өтті' : 'Сгорел') : t('usedStamp');
+        return `
+          <div class="bg-white rounded-3xl p-5 border ${isInactive ? 'border-stone-200 opacity-75' : (isUnique ? 'border-amber-300' : 'border-stone-200')} shadow-sm relative overflow-hidden space-y-4">
+            ${isInactive ? `<div class="absolute top-4 right-4 px-3 py-1 rounded-lg border-2 ${isExpired ? 'border-rose-300 text-rose-500' : 'border-stone-400 text-stone-500'} font-display font-black text-xs uppercase stamp-in">${stampText}</div>` : ''}
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 rounded-2xl ${isInactive ? 'bg-stone-100 text-stone-400' : (isUnique ? 'bg-amber-100 text-amber-700' : 'bg-jannur-red/10 text-jannur-red')} flex items-center justify-center shrink-0">
+                <i data-lucide="${isUnique ? 'trophy' : 'award'}" class="w-5 h-5"></i>
+              </div>
+              <div class="pr-16 min-w-0">
+                <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold mb-1 ${isUnique ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">
+                  ${isUnique ? (isKz ? 'Бірегей сыйлық' : 'Уникальный приз') : (isKz ? 'Кепілді сыйлық' : 'Гарантированный приз')}
+                </span>
+                <div class="font-display font-bold text-base text-black break-words">${p.type}</div>
+                <div class="text-xs text-jannur-slate mt-0.5">
+                  ${isUsed && p.redeemedAt
+                    ? (isKz ? `Өтелді: ${p.redeemedAt}${p.redeemedBy ? ' · ' + p.redeemedBy : ''}` : `Активирован: ${p.redeemedAt}${p.redeemedBy ? ' · ' + p.redeemedBy : ''}`)
+                    : `${t('validUntil')} ${p.expires} (${isKz ? 'келесі дүйсенбіге дейін' : '1 неделя до розыгрыша'})`
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-jannur-bg flex items-center justify-between border border-dashed border-stone-300">
+              <div>
+                <div class="text-[10px] uppercase tracking-wider text-jannur-slate">${t('promoLabel')}</div>
+                <div class="font-mono font-bold text-lg text-black tracking-wider">${p.code}</div>
+              </div>
+              <button data-zoom-qr="${p.code}" class="zoom-qr-btn w-14 h-14 bg-white rounded-xl p-1.5 border border-stone-200 flex items-center justify-center hover:border-jannur-red transition" title="${t('showQrBtn')}">
+                <i data-lucide="qr-code" class="w-10 h-10 ${isInactive ? 'text-stone-300' : 'text-black'}"></i>
+              </button>
+            </div>
+
+            ${!isInactive ? `
+              <div class="grid grid-cols-2 gap-2">
+                <button data-zoom-qr="${p.code}" class="zoom-qr-btn py-2.5 rounded-2xl border border-stone-200 hover:bg-stone-50 text-black font-display font-bold text-xs transition">
+                  ${t('showQrBtn')}
+                </button>
+                <button data-redeem-id="${p.id}" class="redeem-prize-btn py-2.5 rounded-2xl bg-black hover:bg-jannur-graphite text-white font-display font-bold text-xs transition">
+                  ${t('redeemBtn')}
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      };
+
+      container.innerHTML = `
+        <div class="p-4 space-y-4 page-enter">
+          <div>
+            <h2 class="font-display font-bold text-xl text-black">${t('prizesTitle')}</h2>
+            <p class="text-xs text-jannur-slate mt-0.5">${t('prizesSub')}</p>
+          </div>
+
+          ${myPrizes.length === 0 ? `
+            <div class="bg-white rounded-3xl p-8 text-center border border-stone-200 space-y-3">
+              <div class="w-12 h-12 mx-auto rounded-2xl bg-jannur-nudeLight text-jannur-red flex items-center justify-center">
+                <i data-lucide="gift" class="w-6 h-6"></i>
+              </div>
+              <div class="font-display font-bold text-base text-black">${t('noPrizesTitle')}</div>
+              <p class="text-xs text-jannur-slate">${t('noPrizesSub', formatTenge(state.settings.thresholdAmount))}</p>
+            </div>
+          ` : `
+            ${unique.length ? `
+              <div class="space-y-2.5">
+                <div class="text-xs font-bold uppercase tracking-wider text-amber-700">${isKz ? 'Бірегей сыйлықтар (ұтыс)' : 'Уникальные призы (розыгрыш)'} · ${unique.length}</div>
+                ${unique.map(renderPrizeCard).join('')}
+              </div>
+            ` : ''}
+            ${guaranteed.length ? `
+              <div class="space-y-2.5">
+                <div class="text-xs font-bold uppercase tracking-wider text-emerald-700">${isKz ? 'Кепілді сыйлықтар (серіктестер)' : 'Гарантированные призы (от партнёров)'} · ${guaranteed.length}</div>
+                ${guaranteed.map(renderPrizeCard).join('')}
+              </div>
+            ` : ''}
+          `}
+        </div>
+      `;
+
+      document.querySelectorAll('.zoom-qr-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openModal(t('promoLabel') + ': ' + btn.dataset.zoomQr, `
+            <div class="flex flex-col items-center py-4 space-y-3">
+              <div class="p-5 rounded-3xl bg-white border-2 border-black shadow-md">
+                <i data-lucide="qr-code" class="w-40 h-40 text-black"></i>
+              </div>
+              <div class="font-mono font-black text-xl tracking-widest text-jannur-red">${btn.dataset.zoomQr}</div>
+              <p class="text-xs text-jannur-slate text-center">${t('prizesSub')}</p>
+            </div>
+          `);
+        });
+      });
+
+      document.querySelectorAll('.redeem-prize-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const pid = btn.dataset.redeemId;
+          const isKz = state.lang === 'kz';
+          const expectedPin = String(state.settings.cashierPin || '1234');
+          openModal(isKz ? 'Кассир арқылы өтеу (ПИН)' : 'Активация промокода (ПИН кассира)', `
+            <div class="space-y-3">
+              <p class="text-xs text-jannur-graphite leading-relaxed">${isKz ? 'Телефонды кассирге көрсетіңіз — кассир промокодты белсендіру үшін ПИН-кодты енгізеді.' : 'Покажите экран сотруднику магазина или стойки информации. Кассир вводит ПИН-код арендатора, чтобы зафиксировать активацию.'}</p>
+              <div>
+                <label class="text-[11px] font-semibold text-jannur-slate block mb-1">${isKz ? 'Кассир ПИН-коды (демо: ' + expectedPin + ')' : 'ПИН-код кассира (демо: ' + expectedPin + ')'}</label>
+                <input id="cashierPinInput" type="password" maxlength="8" inputmode="numeric" placeholder="••••" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-center font-mono font-bold text-lg tracking-widest focus:outline-none focus:border-jannur-red" />
+              </div>
+              <div id="cashierPinErr" class="hidden text-xs text-jannur-red font-semibold text-center"></div>
+            </div>
+          `, `
+            <button id="cancelRedeemBtn" class="px-4 py-2 rounded-xl border border-stone-200 text-xs font-semibold">${isKz ? 'Болдырмау' : 'Отмена'}</button>
+            <button id="confirmRedeemBtn" class="px-4 py-2 rounded-xl bg-jannur-red text-white text-xs font-semibold">${isKz ? 'Белсендіру' : 'Активировать промокод'}</button>
+          `);
+          document.getElementById('cancelRedeemBtn').addEventListener('click', closeModal);
+          document.getElementById('confirmRedeemBtn').addEventListener('click', () => {
+            const val = (document.getElementById('cashierPinInput').value || '').trim();
+            const errEl = document.getElementById('cashierPinErr');
+            if (val !== expectedPin) {
+              errEl.textContent = isKz ? 'ПИН-код қате!' : 'Неверный ПИН-код кассира!';
+              errEl.classList.remove('hidden');
+              return;
+            }
+            const p = state.promoPool.find(x => x.id === pid);
+            if (p) {
+              p.status = 'Погашен';
+              p.redeemedAt = new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+              p.redeemedBy = 'Кассир (ПИН)';
+              saveState();
+              syncToGas('redeemPrize', p);
+              closeModal();
+              showToast(isKz ? 'Промокод сәтті белсендірілді!' : 'Промокод активирован и зафиксирован!', 'success');
+              renderMiniApp();
+            }
+          });
+        });
+      });
+    }
+
+    function renderMiniTickets(container) {
+      const weeklySum = getUserWeeklySum();
+      const threshold = Math.max(1, Number(state.settings.thresholdAmount) || 10000);
+      const ticketCount = Math.floor(weeklySum / threshold);
+      const tickets = getUserTickets();
+      const myReceipts = getUserAllReceipts();
+      const isKz = state.lang === 'kz';
+      const categories = [t('allCat'), ...new Set(state.tenants.map(x => x.category))];
+      const activeCat = categories.includes(state.storeCategory) ? state.storeCategory : t('allCat');
+
+      const filteredTenants = state.tenants.filter(item => {
+        const matchCat = activeCat === t('allCat') || item.category === activeCat;
+        const matchSearch = !state.storeSearch || item.name.toLowerCase().includes(state.storeSearch.toLowerCase());
+        return matchCat && matchSearch;
+      });
+
+      container.innerHTML = `
+        <div class="p-4 space-y-4 page-enter">
+          <div class="rounded-3xl bg-black text-white p-5 relative overflow-hidden">
+            <div class="absolute right-3 top-3 opacity-15">
+              <i data-lucide="ticket" class="w-20 h-20"></i>
+            </div>
+            <div class="text-xs text-jannur-nude uppercase tracking-wider font-semibold">${t('monthlyRaffle')}</div>
+            <div class="font-display font-black text-3xl mt-1">${ticketCount} <span class="text-base font-normal text-stone-300">${t('ticketsUnit')}</span></div>
+            <div class="text-xs text-stone-300 mt-1">${isKz ? `Апталық сома: ${formatTenge(weeklySum)} · әр ${formatTenge(threshold)} = 1 билет` : `Сумма за неделю: ${formatTenge(weeklySum)} · 1 билет за каждые ${formatTenge(threshold)}`}</div>
+            <div class="text-xs text-jannur-nude mt-1">${t('raffleDatePrefix')} ${state.settings.nextMondayLabel} (${state.settings.currentWeekLabel})</div>
+            ${ticketCount > 0 ? `
+              <div class="mt-3 flex flex-wrap gap-1.5">
+                ${Array.from({ length: Math.min(ticketCount, 12) }, (_, i) => `<span class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-mono">B-${String(i + 1).padStart(2, '0')}</span>`).join('')}
+                ${ticketCount > 12 ? `<span class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-mono">+${ticketCount - 12}</span>` : ''}
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- User Receipt History -->
+          <div class="space-y-2">
+            <h3 class="font-display font-bold text-base text-black">${t('myReceiptsTitle')}</h3>
+            <div class="space-y-1.5">
+              ${myReceipts.slice(0, 4).map(r => {
+                const badgeCls = r.status === 'Принят' ? 'bg-emerald-100 text-emerald-800' : (r.status === 'На проверке' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-jannur-red');
+                return `
+                  <div class="bg-white rounded-2xl p-3 border border-stone-200/80 flex items-center justify-between text-xs">
+                    <div>
+                      <div class="font-semibold text-black">${r.store}</div>
+                      <div class="text-[10px] text-jannur-slate">${r.date}</div>
+                    </div>
+                    <div class="text-right">
+                      <div class="font-bold text-black">${r.amount ? formatTenge(r.amount) : 'Фото'}</div>
+                      <div class="flex items-center justify-end gap-1 mt-0.5">
+                        ${r.archived ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-stone-200 text-stone-600">${isKz ? 'Мұрағат' : 'Архив'}</span>` : ''}
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${badgeCls}">${r.status}</span>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display font-bold text-base text-black">${t('storesTitle')}</h3>
+              <span class="text-xs text-jannur-slate">${filteredTenants.length} ${t('pointsUnit')}</span>
+            </div>
+
+            <input id="storeSearchInput" type="text" value="${state.storeSearch}" placeholder="${t('searchStorePlaceholder')}" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-stone-200 text-xs focus:outline-none focus:border-jannur-red" />
+
+            <div class="flex gap-1.5 overflow-x-auto pb-1 custom-scroll">
+              ${categories.map(c => `
+                <button data-cat="${c}" class="store-cat-btn px-3 py-1.5 rounded-full text-[11px] font-semibold shrink-0 transition ${activeCat === c ? 'bg-jannur-red text-white' : 'bg-white text-jannur-graphite border border-stone-200'}">${c}</button>
+              `).join('')}
+            </div>
+
+            <div class="space-y-2">
+              ${filteredTenants.map(item => `
+                <div class="bg-white rounded-2xl p-3.5 border border-stone-200/80 flex items-center justify-between">
+                  <div>
+                    <div class="font-semibold text-sm text-black">${item.name}</div>
+                    <div class="text-[11px] text-jannur-slate">${item.category} · ${item.floor}</div>
+                  </div>
+                  <span class="text-[10px] font-mono text-jannur-slate bg-stone-100 px-2 py-1 rounded-lg">${item.kkm}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('storeSearchInput').addEventListener('input', (e) => {
+        state.storeSearch = e.target.value;
+        renderMiniTickets(container);
+        const inp = document.getElementById('storeSearchInput');
+        inp.focus();
+        inp.setSelectionRange(inp.value.length, inp.value.length);
+      });
+
+      document.querySelectorAll('.store-cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.storeCategory = btn.dataset.cat;
+          renderMiniTickets(container);
+        });
+      });
+    }
+
+    // ==================== ADMIN PANEL RENDERER ====================
+    function renderAdmin() {
+      document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+        const active = btn.dataset.adminTab === state.adminTab;
+        btn.classList.toggle('bg-black', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-jannur-graphite', !active);
+        btn.classList.toggle('hover:bg-stone-100', !active);
+      });
+
+      const container = document.getElementById('adminContent');
+      if (state.adminTab === 'dashboard') renderAdminDashboard(container);
+      else if (state.adminTab === 'moderation') renderAdminModeration(container);
+      else if (state.adminTab === 'tenants') renderAdminTenants(container);
+      else if (state.adminTab === 'raffle') renderAdminRaffle(container);
+      else if (state.adminTab === 'sheets') renderAdminSheets(container);
+
+      updateStaticLabels();
+      updateBadges();
+      lucide.createIcons();
+    }
+
+    function renderAdminDashboard(container) {
+      const validReceipts = state.receipts.filter(r => r.status === 'Принят');
+      const totalSum = validReceipts.reduce((acc, r) => acc + Number(r.amount || 0), 0);
+      const freePrizes = state.promoPool.filter(p => p.status === 'Свободен').length;
+      const prizePct = Math.round((freePrizes / Math.max(1, state.promoPool.length)) * 100);
+      const lowPrizes = prizePct < 25;
+
+      container.innerHTML = `
+        <div class="space-y-5">
+          ${lowPrizes ? `
+            <div class="rounded-2xl bg-amber-50 border border-amber-300 p-4 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 shrink-0"></i>
+                <div class="text-xs sm:text-sm text-amber-900">
+                  <strong>Внимание:</strong> В пуле осталось всего <strong>${freePrizes}</strong> свободных промокодов (${prizePct}%). Пополните пул во вкладке «Призы и Розыгрыш».
+                </div>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-sm">
+              <div class="text-xs text-jannur-slate font-medium">Участников в базе</div>
+              <div class="font-display font-black text-2xl sm:text-3xl text-black mt-1">${state.users.length}</div>
+              <div class="text-xs text-emerald-600 mt-1 font-medium">+2 за сегодня</div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-sm">
+              <div class="text-xs text-jannur-slate font-medium">Принято чеков</div>
+              <div class="font-display font-black text-2xl sm:text-3xl text-black mt-1">${validReceipts.length}</div>
+              <div class="text-xs text-jannur-slate mt-1">На проверке: ${state.receipts.filter(r => r.status === 'На проверке').length}</div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-sm">
+              <div class="text-xs text-jannur-slate font-medium">Сумма покупок</div>
+              <div class="font-display font-black text-2xl sm:text-3xl text-jannur-red mt-1">${formatTenge(totalSum)}</div>
+              <div class="text-xs text-jannur-slate mt-1">Средний чек: ${formatTenge(Math.round(totalSum / Math.max(1, validReceipts.length)))}</div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-sm">
+              <div class="text-xs text-jannur-slate font-medium">Остаток промокодов</div>
+              <div class="font-display font-black text-2xl sm:text-3xl text-black mt-1">${freePrizes} <span class="text-sm font-normal text-jannur-slate">/ ${state.promoPool.length}</span></div>
+              <div class="text-xs text-jannur-slate mt-1">Погашено: ${state.promoPool.filter(p => p.status === 'Погашен').length}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-sm">
+              <h3 class="font-display font-bold text-base text-black mb-3">Динамика регистраций чеков за неделю</h3>
+              <div class="relative h-72">
+                <canvas id="dailyChartCanvas"></canvas>
+              </div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-sm">
+              <h3 class="font-display font-bold text-base text-black mb-3">Топ арендаторов по сумме чеков</h3>
+              <div class="relative h-72">
+                <canvas id="tenantsChartCanvas"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      setTimeout(initAdminCharts, 30);
+    }
+
+    function initAdminCharts() {
+      const c1 = document.getElementById('dailyChartCanvas');
+      const c2 = document.getElementById('tenantsChartCanvas');
+      if (!c1 || !c2 || typeof Chart === 'undefined') return;
+
+      if (charts.daily) charts.daily.destroy();
+      if (charts.tenants) charts.tenants.destroy();
+
+      charts.daily = new Chart(c1, {
+        type: 'bar',
+        data: {
+          labels: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+          datasets: [{
+            label: 'Чеков',
+            data: state.chartDaily,
+            backgroundColor: '#C9223F',
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, grid: { color: '#f3f4f6' } }, x: { grid: { display: false } } }
+        }
+      });
+
+      const storeTotals = {};
+      state.receipts.filter(r => r.status === 'Принят').forEach(r => {
+        storeTotals[r.store] = (storeTotals[r.store] || 0) + Number(r.amount || 0);
+      });
+
+      charts.tenants = new Chart(c2, {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(storeTotals),
+          datasets: [{
+            data: Object.values(storeTotals),
+            backgroundColor: ['#C9223F', '#000000', '#d1baa6', '#4E555E', '#A51932']
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } }
+        }
+      });
+    }
+
+    function renderAdminModeration(container) {
+      const filters = ['Все', 'На проверке', 'Принят', 'Отклонён', 'Архив'];
+      const filtered = state.receipts.filter(r => {
+        if (state.moderationFilter === 'Все') return true;
+        if (state.moderationFilter === 'Архив') return !!r.archived;
+        return r.status === state.moderationFilter && !r.archived;
+      });
+
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-stone-100 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-1.5">
+              ${filters.map(f => `
+                <button data-mod-filter="${f}" class="mod-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${state.moderationFilter === f ? 'bg-jannur-red text-white' : 'bg-stone-100 text-jannur-graphite hover:bg-stone-200'}">${f}</button>
+              `).join('')}
+            </div>
+            <button id="exportReceiptsCsvBtn" class="px-3.5 py-2 rounded-xl border border-stone-200 text-xs font-semibold hover:bg-stone-50 flex items-center gap-1.5">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Выгрузить CSV (Лист «Чеки»)</span>
+            </button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-stone-50 text-jannur-slate border-b border-stone-200">
+                  <th class="py-3 px-4 font-semibold">Дата</th>
+                  <th class="py-3 px-4 font-semibold">Участник</th>
+                  <th class="py-3 px-4 font-semibold">ИП / ТОО / Магазин</th>
+                  <th class="py-3 px-4 font-semibold">Сумма</th>
+                  <th class="py-3 px-4 font-semibold">Статус</th>
+                  <th class="py-3 px-4 font-semibold text-right">Действия</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-stone-100">
+                ${filtered.map(r => {
+                  const statusColor = r.status === 'Принят' ? 'bg-emerald-100 text-emerald-800' : (r.status === 'На проверке' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-jannur-red');
+                  return `
+                    <tr class="hover:bg-stone-50/70">
+                      <td class="py-3 px-4 whitespace-nowrap text-jannur-slate">
+                        <div>${r.purchaseDate || r.date}</div>
+                        ${r.receiptNumber ? `<div class="text-[10px] font-mono text-black">Чек №${r.receiptNumber}</div>` : ''}
+                      </td>
+                      <td class="py-3 px-4">
+                        <div class="font-semibold text-black">${r.userName}</div>
+                        <div class="text-[11px] text-jannur-slate">${r.phone}</div>
+                      </td>
+                      <td class="py-3 px-4">
+                        ${r.status === 'На проверке' ? `
+                          <input type="text" data-mod-store="${r.id}" list="adminTenantsList" value="${escapeAttr(r.store)}" placeholder="ИП / ТОО" class="mod-store-select px-2 py-1 rounded-lg border border-stone-200 text-xs font-semibold bg-white w-44 focus:outline-none focus:border-jannur-red" />
+                        ` : `<div class="font-semibold text-black">${escapeHtml(r.store)}</div>`}
+                        <div class="text-[11px] text-jannur-slate font-mono mt-0.5">${r.ofd}</div>
+                      </td>
+                      <td class="py-3 px-4 font-bold text-black whitespace-nowrap">
+                        ${r.status === 'На проверке' ? `
+                          <input type="number" data-mod-amount="${r.id}" value="${r.amount || ''}" placeholder="Сумма ₸" class="mod-amount-input w-24 px-2 py-1 rounded-lg border border-amber-300 bg-amber-50/40 text-xs font-bold text-black focus:outline-none focus:border-jannur-red" />
+                        ` : (r.amount ? formatTenge(r.amount) : '—')}
+                      </td>
+                      <td class="py-3 px-4">
+                        <div class="flex flex-wrap items-center gap-1">
+                          <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${statusColor}">${r.status}</span>
+                          ${r.archived ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-200 text-stone-700">Архив · ${r.weekKey || ''}</span>` : ''}
+                        </div>
+                        ${r.reason ? `<div class="text-[10px] text-jannur-slate mt-1 max-w-[180px]">${r.reason}</div>` : ''}
+                      </td>
+                      <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                        ${r.photoData ? `<button data-view-photo="${r.id}" class="view-photo-btn px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-black font-medium">Фото</button>` : ''}
+                        ${r.status === 'На проверке' ? `
+                          <button data-approve-id="${r.id}" class="approve-rec-btn px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Принять</button>
+                          <button data-reject-id="${r.id}" class="reject-rec-btn px-2.5 py-1.5 rounded-lg bg-jannur-red hover:bg-jannur-redDark text-white font-semibold">Отклонить</button>
+                        ` : `<span class="text-[11px] font-mono text-jannur-slate">${r.ticketId || ''}</span>`}
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+          <datalist id="adminTenantsList">
+            ${state.tenants.map(tn => `<option value="${escapeAttr(tn.name)}"></option>`).join('')}
+          </datalist>
+        </div>
+      `;
+
+      document.querySelectorAll('.mod-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.moderationFilter = btn.dataset.modFilter;
+          renderAdmin();
+        });
+      });
+
+      document.getElementById('exportReceiptsCsvBtn').addEventListener('click', () => {
+        downloadCsv('jannur_receipts.csv', ['Дата', 'TelegramID', 'Имя', 'Телефон', 'Магазин', 'БИН', 'Сумма', 'Статус', 'Билет'], state.receipts.map(r => [r.date, r.tgId, r.userName, r.phone, r.store, r.bin, r.amount, r.status, r.ticketId]));
+      });
+
+      document.querySelectorAll('.view-photo-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const rec = state.receipts.find(x => x.id === btn.dataset.viewPhoto);
+          if (!rec) return;
+          const imgHtml = rec.photoData && rec.photoData.startsWith('data:image')
+            ? `<img src="${rec.photoData}" class="max-w-full h-auto rounded-xl border border-stone-200 mb-3" alt="Чек" />`
+            : `<div class="p-5 rounded-xl bg-stone-100 text-center font-mono text-xs text-jannur-graphite border border-dashed border-stone-300 mb-3">
+                 <div class="font-bold text-sm mb-1.5">ТОО «Magnum Cash & Carry»</div>
+                 <div>ТЦ Жаннур, пр. Абая 48</div>
+                 <div class="my-2 border-t border-b border-stone-300 py-2">ИТОГО К ОПЛАТЕ: 6 850.00 ₸</div>
+                 <div>БИН: 070740009182 · ФП: 88219402</div>
+               </div>`;
+          const editHtml = rec.status === 'На проверке' ? `
+            <div class="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-stone-100">
+              <div>
+                <label class="font-semibold block mb-1">ИП / ТОО / Магазин</label>
+                <input id="modalRecStore" type="text" list="adminTenantsList" value="${escapeAttr(rec.store)}" placeholder="Например, ТОО «...» или ИП" class="w-full px-2.5 py-2 rounded-xl border border-stone-200 bg-white font-semibold" />
+              </div>
+              <div>
+                <label class="font-semibold block mb-1">Сумма чека (₸)</label>
+                <input id="modalRecAmount" type="number" value="${rec.amount || ''}" placeholder="Например, 6850" class="w-full px-2.5 py-2 rounded-xl border border-stone-200 font-bold" />
+              </div>
+              <div>
+                <label class="font-semibold block mb-1">Номер чека / ФП</label>
+                <input id="modalRecNumber" type="text" value="${rec.receiptNumber || ''}" placeholder="№ 00412" class="w-full px-2.5 py-2 rounded-xl border border-stone-200 font-mono" />
+              </div>
+              <div>
+                <label class="font-semibold block mb-1">Дата покупки</label>
+                <input id="modalRecDate" type="text" value="${rec.purchaseDate || rec.date}" placeholder="22.12.2026" class="w-full px-2.5 py-2 rounded-xl border border-stone-200 font-mono" />
+              </div>
+            </div>
+          ` : '';
+          const footer = rec.status === 'На проверке' ? `
+            <button id="modalRejectRecBtn" class="px-4 py-2 rounded-xl bg-jannur-red text-white text-xs font-semibold">Отклонить</button>
+            <button id="modalApproveRecBtn" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Принять с этой суммой</button>
+          ` : '';
+          openModal(`Фото чека — ${rec.userName}`, imgHtml + editHtml, footer);
+
+          if (rec.status === 'На проверке') {
+            document.getElementById('modalApproveRecBtn').addEventListener('click', () => {
+              const amt = Number(document.getElementById('modalRecAmount').value);
+              const storeName = document.getElementById('modalRecStore').value.trim();
+              const recNum = document.getElementById('modalRecNumber').value.trim();
+              const recDate = document.getElementById('modalRecDate').value.trim();
+              if (!amt || amt <= 0) {
+                showToast('Укажите корректную сумму чека с фото', 'warning');
+                return;
+              }
+              rec.receiptNumber = recNum;
+              rec.purchaseDate = recDate;
+              approveModeratedReceipt(rec, amt, storeName);
+              closeModal();
+            });
+            document.getElementById('modalRejectRecBtn').addEventListener('click', () => {
+              rec.status = 'Отклонён';
+              rec.reason = 'Отклонено модератором (нечитаемый чек / не ТЦ Жаннур)';
+              saveState();
+              syncToGas('updateReceipt', rec);
+              closeModal();
+              showToast('Чек отклонён.', 'info');
+              renderAdmin();
+            });
+          }
+        });
+      });
+
+      function approveModeratedReceipt(rec, amt, storeName) {
+        const cleanedStore = String(storeName || '').trim();
+        const tenant = state.tenants.find(t => t.name.toLowerCase() === cleanedStore.toLowerCase());
+        rec.amount = amt;
+        rec.store = cleanedStore || rec.store || 'ИП / ТОО';
+        if (tenant) {
+          rec.bin = tenant.bin;
+          rec.kkm = tenant.kkm;
+        }
+        rec.status = 'Принят';
+        rec.reason = 'Подтверждено модератором';
+        rec.ticketId = `JNR-00${state.nextTicketSeq++}`;
+        const u = state.users.find(x => x.tgId === rec.tgId);
+        if (u) u.tickets += 1;
+        saveState();
+        syncToGas('updateReceipt', rec);
+        showToast(`Чек на ${formatTenge(amt)} принят! Билет ${rec.ticketId} начислен.`, 'success');
+        renderAdmin();
+      }
+
+      document.querySelectorAll('.approve-rec-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const rec = state.receipts.find(x => x.id === btn.dataset.approveId);
+          if (!rec) return;
+          const amtInput = document.querySelector(`.mod-amount-input[data-mod-amount="${rec.id}"]`);
+          const storeSel = document.querySelector(`.mod-store-select[data-mod-store="${rec.id}"]`);
+          const amt = Number(amtInput ? amtInput.value : rec.amount);
+          const storeName = storeSel ? storeSel.value.trim() : rec.store;
+          if (!amt || amt <= 0) {
+            showToast('Введите сумму чека перед подтверждением', 'warning');
+            if (amtInput) amtInput.focus();
+            return;
+          }
+          approveModeratedReceipt(rec, amt, storeName);
+        });
+      });
+
+      document.querySelectorAll('.reject-rec-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const rec = state.receipts.find(x => x.id === btn.dataset.rejectId);
+          if (!rec) return;
+          rec.status = 'Отклонён';
+          rec.reason = 'Отклонено модератором (нечитаемый чек / не ТЦ Жаннур)';
+          saveState();
+          syncToGas('updateReceipt', rec);
+          showToast('Чек отклонён.', 'info');
+          renderAdmin();
+        });
+      });
+    }
+
+    function renderAdminTenants(container) {
+      const filteredTenants = state.tenants.filter(item =>
+        !state.tenantSearch ||
+        item.name.toLowerCase().includes(state.tenantSearch.toLowerCase()) ||
+        item.bin.includes(state.tenantSearch)
+      );
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-stone-100 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-display font-bold text-base text-black">Справочник арендаторов (Whitelist)</h3>
+                <p class="text-xs text-jannur-slate">Сверка БИН/ИИН и ККМ из чеков ОФД</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="adminTenantSearch" type="text" value="${state.tenantSearch}" placeholder="Поиск по БИН или названию..." class="px-3 py-1.5 rounded-xl border border-stone-200 text-xs" />
+                <button id="addTenantBtn" class="px-3.5 py-2 rounded-xl bg-jannur-red text-white text-xs font-semibold hover:bg-jannur-redDark flex items-center gap-1.5">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>Добавить</span>
+                </button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="bg-stone-50 text-jannur-slate border-b border-stone-200">
+                    <th class="py-3 px-4 font-semibold">Магазин</th>
+                    <th class="py-3 px-4 font-semibold">БИН/ИИН</th>
+                    <th class="py-3 px-4 font-semibold">ККМ</th>
+                    <th class="py-3 px-4 font-semibold">Этаж</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-stone-100">
+                  ${filteredTenants.map(item => `
+                    <tr>
+                      <td class="py-2.5 px-4 font-semibold text-black">${item.name} <span class="text-[11px] font-normal text-jannur-slate">(${item.category})</span></td>
+                      <td class="py-2.5 px-4 font-mono text-jannur-graphite">${item.bin}</td>
+                      <td class="py-2.5 px-4 font-mono text-jannur-slate">${item.kkm}</td>
+                      <td class="py-2.5 px-4 text-jannur-slate">${item.floor}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-stone-100">
+              <h3 class="font-display font-bold text-base text-black">Участники и Чёрный список</h3>
+              <p class="text-xs text-jannur-slate">Авто-флаг при 3+ попытках фрода</p>
+            </div>
+            <div class="divide-y divide-stone-100">
+              ${state.users.map(u => `
+                <div class="p-3.5 flex items-center justify-between gap-2 ${u.failedAttempts >= 3 && !u.blacklisted ? 'bg-amber-50' : ''}">
+                  <div class="min-w-0">
+                    <div class="font-semibold text-xs text-black truncate flex items-center gap-1.5">
+                      <span>${u.name}</span>
+                      ${u.failedAttempts >= 3 ? `<span class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 text-[9px] font-bold">Риск</span>` : ''}
+                    </div>
+                    <div class="text-[11px] text-jannur-slate">${u.phone} · попыток фрода: ${u.failedAttempts}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button data-toggle-admin-phone="${escapeAttr(u.phone)}" class="toggle-admin-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${isAdminPhone(u.phone) ? 'bg-black text-white' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'}">
+                      ${isAdminPhone(u.phone) ? 'Админ ✓' : '+ Админ'}
+                    </button>
+                    <button data-toggle-bl="${u.tgId}" class="toggle-bl-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${u.blacklisted ? 'bg-jannur-red text-white' : 'bg-stone-100 text-jannur-graphite hover:bg-stone-200'}">
+                      ${u.blacklisted ? 'В ЧС' : 'Активен'}
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('adminTenantSearch').addEventListener('input', (e) => {
+        state.tenantSearch = e.target.value;
+        renderAdminTenants(container);
+        const inp = document.getElementById('adminTenantSearch');
+        inp.focus();
+        inp.setSelectionRange(inp.value.length, inp.value.length);
+      });
+
+      document.getElementById('addTenantBtn').addEventListener('click', () => {
+        openModal('Новый арендатор ТЦ «Жаннур»', `
+          <div class="space-y-3 text-xs">
+            <div><label class="font-semibold block mb-1">Название магазина</label><input id="newTName" class="w-full px-3 py-2 rounded-xl border border-stone-200" placeholder="Например, Zara" /></div>
+            <div><label class="font-semibold block mb-1">БИН / ИИН (12 цифр)</label><input id="newTBin" class="w-full px-3 py-2 rounded-xl border border-stone-200 font-mono" placeholder="200140012345" /></div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="font-semibold block mb-1">Номер ККМ</label><input id="newTKkm" class="w-full px-3 py-2 rounded-xl border border-stone-200 font-mono" placeholder="KKM-009120" /></div>
+              <div><label class="font-semibold block mb-1">Этаж</label><input id="newTFloor" class="w-full px-3 py-2 rounded-xl border border-stone-200" value="1 этаж" /></div>
+            </div>
+          </div>
+        `, `
+          <button id="saveTenantModalBtn" class="px-4 py-2 rounded-xl bg-jannur-red text-white text-xs font-semibold">Сохранить в таблицу</button>
+        `);
+        document.getElementById('saveTenantModalBtn').addEventListener('click', () => {
+          const name = document.getElementById('newTName').value.trim();
+          const bin = document.getElementById('newTBin').value.trim();
+          const kkm = document.getElementById('newTKkm').value.trim() || 'KKM-000100';
+          const floor = document.getElementById('newTFloor').value.trim() || '1 этаж';
+          if (!name || !bin) {
+            showToast('Укажите название и БИН арендатора', 'warning');
+            return;
+          }
+          state.tenants.unshift({ id: 't' + Date.now(), name, bin, kkm, floor, category: 'Магазин', address: 'г. Астана, пр. Абая, 48' });
+          saveState();
+          closeModal();
+          showToast(`Арендатор «${name}» добавлен!`, 'success');
+          renderAdmin();
+        });
+      });
+
+      document.querySelectorAll('.toggle-admin-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const phone = btn.dataset.toggleAdminPhone;
+          const norm = normalizePhone(phone);
+          let list = String(state.settings.adminPhones || '')
+            .split(',')
+            .map(p => p.trim())
+            .filter(Boolean);
+          const exists = list.some(p => normalizePhone(p) === norm);
+          if (exists) {
+            list = list.filter(p => normalizePhone(p) !== norm);
+            showToast(`Доступ администратора отозван у ${phone}`, 'info');
+          } else {
+            list.push(phone);
+            showToast(`Доступ администратора выдан: ${phone} (активируется при подтверждении номера)`, 'success');
+          }
+          state.settings.adminPhones = list.join(', ');
+          saveState();
+          syncToGas('updateAdminPhones', { adminPhones: state.settings.adminPhones });
+          renderAdmin();
+        });
+      });
+
+      document.querySelectorAll('.toggle-bl-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const u = state.users.find(x => x.tgId === btn.dataset.toggleBl);
+          if (!u) return;
+          u.blacklisted = !u.blacklisted;
+          if (u.tgId === state.currentUser.telegramId) state.currentUser.blacklisted = u.blacklisted;
+          saveState();
+          showToast(u.blacklisted ? `${u.name} добавлен в чёрный список` : `${u.name} разблокирован`, 'info');
+          renderAdmin();
+        });
+      });
+    }
+
+    function renderAdminRaffle(container) {
+      const participants = getWeekEligibleParticipants();
+      const guaranteedEligible = participants.filter(p => p.tickets >= 1);
+      const totalWeeklyTickets = participants.reduce((acc, p) => acc + p.tickets, 0);
+      const guaranteedPool = state.promoPool.filter(p => (p.category || 'guaranteed') === 'guaranteed');
+      const uniquePool = state.promoPool.filter(p => p.category === 'unique');
+      const freeGuaranteed = guaranteedPool.filter(p => p.status === 'Свободен').length;
+      const freeUnique = uniquePool.filter(p => p.status === 'Свободен').length;
+      const threshold = Math.max(1, Number(state.settings.thresholdAmount) || 10000);
+
+      const renderPoolRow = (p) => `
+        <div class="flex items-center justify-between gap-2 text-xs px-3 py-2 rounded-xl bg-stone-50 border border-stone-100">
+          <div class="min-w-0">
+            <span class="font-mono font-bold text-black">${p.code}</span>
+            <span class="text-jannur-slate ml-2">${p.type}</span>
+            ${p.redeemedAt ? `<span class="block text-[10px] text-emerald-700">Активирован: ${p.redeemedAt}${p.redeemedBy ? ' · ' + p.redeemedBy : ''}</span>` : ''}
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${p.status === 'Свободен' ? 'bg-emerald-100 text-emerald-700' : (p.status === 'Выдан' ? 'bg-amber-100 text-amber-700' : (p.status === 'Сгорел' ? 'bg-rose-100 text-rose-600' : 'bg-stone-200 text-stone-600'))}">${p.status}</span>
+        </div>
+      `;
+
+      container.innerHTML = `
+        <div class="space-y-5">
+          <!-- Weekly Monday Auto-Close Card -->
+          <div class="bg-black text-white rounded-2xl p-5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div class="space-y-1">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-jannur-nude">Закрытие недели (Авторассылка в понедельник)</div>
+              <div class="font-display font-bold text-lg">Активная неделя: ${state.settings.currentWeekLabel}</div>
+              <div class="text-xs text-stone-300">
+                С 1+ билетом (получат приз): <strong class="text-white">${guaranteedEligible.length}</strong> из ${participants.length} покупателей · Билетов на розыгрыш: <strong class="text-white">${totalWeeklyTickets}</strong> (по ${formatTenge(threshold)}) · Свободных гарантированных: <strong class="text-emerald-400">${freeGuaranteed}</strong>
+              </div>
+              <div class="text-[11px] text-stone-400">Приём чеков: Пн 10:00 – Вс 21:00 · Определение победителя: Вс 21:00 – Пн 10:00 · Рассылка и сброс: ${state.settings.nextMondayLabel} в 10:00 (UTC+5)</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button id="toggleDrawWindowBtn" class="px-4 py-3 rounded-xl ${state.settings.simulateDrawWindow ? 'bg-amber-500 text-black' : 'bg-white/10 hover:bg-white/20 text-white'} text-xs font-bold transition">
+                ${state.settings.simulateDrawWindow ? 'Пауза Вс 21:00–Пн 10:00: ВКЛ' : 'Тест паузы (Вс 21:00–Пн 10:00)'}
+              </button>
+              <button id="weeklyCloseBtn" class="px-5 py-3 rounded-xl bg-jannur-red hover:bg-jannur-redDark text-white text-xs font-bold flex items-center justify-center gap-2 transition">
+                <i data-lucide="send" class="w-4 h-4"></i>
+                <span>Закрыть неделю и разослать призы</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-sm space-y-4">
+              <h3 class="font-display font-bold text-base text-black">Настройки акции и добавление призов</h3>
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label class="font-semibold block mb-1 text-jannur-slate">Шаг 1 билета (₸)</label>
+                  <input id="cfgThreshold" type="number" value="${state.settings.thresholdAmount}" class="w-full px-3 py-2 rounded-xl border border-stone-200 font-semibold" />
+                </div>
+                <div>
+                  <label class="font-semibold block mb-1 text-jannur-slate">ПИН-код кассира</label>
+                  <input id="cfgCashierPin" type="text" maxlength="8" value="${state.settings.cashierPin || '1234'}" class="w-full px-3 py-2 rounded-xl border border-stone-200 font-mono font-bold" />
+                </div>
+                <div class="col-span-2">
+                  <label class="font-semibold block mb-1 text-jannur-slate">Режим порога</label>
+                  <select id="cfgMode" class="w-full px-3 py-2 rounded-xl border border-stone-200 font-semibold bg-white">
+                    <option value="sum2" ${state.settings.thresholdMode === 'sum2' ? 'selected' : ''}>Накопление за неделю (Пн–Вс)</option>
+                    <option value="single" ${state.settings.thresholdMode === 'single' ? 'selected' : ''}>Один чек от порога</option>
+                  </select>
+                </div>
+                <div class="col-span-2">
+                  <label class="font-semibold block mb-1 text-jannur-slate">Номера телефонов с доступом в админ-панель (через запятую)</label>
+                  <input id="cfgAdminPhones" type="text" value="${escapeAttr(state.settings.adminPhones || '')}" placeholder="+77015552489, +77021234567" class="w-full px-3 py-2 rounded-xl border border-stone-200 font-mono text-xs" />
+                  <p class="text-[10px] text-jannur-slate mt-1">Когда пользователь подтвердит этот номер в Telegram, ему автоматически откроется админ-панель. Выдать доступ можно и кнопкой «Админ» на вкладке «Арендаторы и Антифрод».</p>
+                </div>
+                <div class="col-span-2">
+                  <label class="font-semibold block mb-1 text-jannur-slate">Telegram ID администраторов (через запятую)</label>
+                  <input id="cfgAdminIds" type="text" value="${escapeAttr(state.settings.adminIds || '')}" placeholder="Например: 123456789, 987654321" class="w-full px-3 py-2 rounded-xl border border-stone-200 font-mono text-xs" />
+                </div>
+              </div>
+              <button id="saveSettingsBtn" class="px-4 py-2 rounded-xl bg-black text-white text-xs font-semibold hover:bg-jannur-graphite">Применить настройки</button>
+
+              <!-- Quick Tenant Promo Activation -->
+              <div class="pt-4 border-t border-stone-100 space-y-2 text-xs">
+                <div class="font-bold text-black">Активация промокода (кабинет арендатора)</div>
+                <div class="flex gap-2">
+                  <input id="activateCodeInput" type="text" placeholder="JNR-CF-4821" class="flex-1 px-3 py-2 rounded-xl border border-stone-200 font-mono uppercase" />
+                  <button id="activateCodeBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shrink-0">Активировать</button>
+                </div>
+                <div class="text-[11px] text-jannur-slate">Фиксирует статус «Погашен», дату/время и исключает повторное использование.</div>
+              </div>
+
+              <!-- Add new prize form with Category split -->
+              <div class="pt-4 border-t border-stone-100 space-y-2.5 text-xs">
+                <div class="font-bold text-black">Добавить новый приз / промокод в пул</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <select id="newPrizeCat" class="px-3 py-2 rounded-xl border border-stone-200 bg-white font-semibold">
+                    <option value="guaranteed">Гарантированный (от 1 билета Пн–Вс)</option>
+                    <option value="unique">Уникальный (еженедельный розыгрыш)</option>
+                  </select>
+                  <input id="newPrizeName" type="text" placeholder="Название приза (напр. Кофе или Сертификат)" class="px-3 py-2 rounded-xl border border-stone-200" />
+                </div>
+                <button id="addPromoBatchBtn" class="px-4 py-2 rounded-xl bg-jannur-red/10 text-jannur-red hover:bg-jannur-red hover:text-white text-xs font-bold transition">+ Добавить в выбранную категорию</button>
+              </div>
+
+              <!-- Split Pools -->
+              <div class="pt-3 border-t border-stone-100 space-y-3">
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-bold text-emerald-700">Гарантированные призы (${freeGuaranteed} свободно / ${guaranteedPool.length})</span>
+                  </div>
+                  <div class="max-h-36 overflow-y-auto space-y-1.5 custom-scroll">
+                    ${guaranteedPool.map(renderPoolRow).join('')}
+                  </div>
+                </div>
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-bold text-amber-700">Уникальные призы — розыгрыш (${freeUnique} свободно / ${uniquePool.length})</span>
+                  </div>
+                  <div class="max-h-36 overflow-y-auto space-y-1.5 custom-scroll">
+                    ${uniquePool.map(renderPoolRow).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-5">
+              <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-sm space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 class="font-display font-bold text-base text-black">Еженедельный розыгрыш (Уникальные призы)</h3>
+                    <p class="text-xs text-jannur-slate">Активных билетов: ${totalWeeklyTickets} (1 билет = ${formatTenge(threshold)})</p>
+                  </div>
+                  <button id="runRaffleBtn" class="px-4 py-2.5 rounded-xl bg-jannur-red text-white text-xs font-bold hover:bg-jannur-redDark flex items-center gap-1.5 shrink-0">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    <span>Разыграть</span>
+                  </button>
+                </div>
+                <div id="raffleWinnerBox" class="hidden p-4 rounded-2xl bg-jannur-nudeLight border border-jannur-nude text-center"></div>
+                ${participants.length ? `
+                  <div class="space-y-1.5">
+                    <div class="text-[11px] font-semibold text-jannur-slate">Участники текущей недели (${state.settings.currentWeekKey}):</div>
+                    <div class="max-h-36 overflow-y-auto space-y-1 custom-scroll">
+                      ${participants.map(p => `
+                        <div class="text-xs p-2 rounded-xl bg-stone-50 flex items-center justify-between">
+                          <span><strong>${p.name}</strong> · ${formatTenge(p.weeklySum)}</span>
+                          <span class="font-mono font-bold ${p.tickets > 0 ? 'text-jannur-red' : 'text-stone-400'}">${p.tickets} бил.</span>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+                <div class="space-y-1.5 pt-2 border-t border-stone-100">
+                  <div class="text-xs font-semibold text-jannur-slate">Протокол победителей (Лист «Победители»):</div>
+                  ${state.winners.map(w => `
+                    <div class="text-xs p-2.5 rounded-xl bg-stone-50 flex items-center justify-between gap-2">
+                      <span><strong>${w.ticketId}</strong> · ${w.name} (${w.phoneMask})<br/><span class="text-amber-700 font-semibold">${w.prize}</span></span>
+                      <span class="text-jannur-slate shrink-0">${w.date}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              ${state.weekClosings.length ? `
+                <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-sm space-y-2">
+                  <h3 class="font-display font-bold text-sm text-black">Журнал закрытий недели</h3>
+                  ${state.weekClosings.map(wc => `
+                    <div class="text-xs p-2.5 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-between">
+                      <span><strong>${wc.weekKey}</strong> · Разослано призов: ${wc.sentCount} · Сброшено чеков: ${wc.archivedCount}</span>
+                      <span class="text-emerald-700 text-[11px]">${wc.closedAt}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+
+              <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-sm space-y-3">
+                <h3 class="font-display font-bold text-base text-black">Рассылка через Telegram-бота</h3>
+                <select id="broadcastSeg" class="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs bg-white">
+                  <option>Все участники (${state.users.filter(u => !u.blacklisted).length} чел.)</option>
+                  <option>Участники текущей недели (${participants.length} чел.)</option>
+                  <option>Есть непогашенный приз</option>
+                </select>
+                <textarea id="broadcastMsg" rows="2" class="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs" placeholder="Текст сообщения для гостей ТЦ «Жаннур»...">Напоминаем: наберите от 10 000 ₸ до воскресенья в ТЦ «Жаннур», чтобы получить 1+ билет на розыгрыш и гарантированный приз в понедельник!</textarea>
+                <button id="sendBroadcastBtn" class="px-4 py-2 rounded-xl bg-black text-white text-xs font-semibold hover:bg-jannur-graphite">Отправить рассылку</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+        state.settings.thresholdAmount = Math.max(100, Number(document.getElementById('cfgThreshold').value) || 10000);
+        state.settings.thresholdMode = document.getElementById('cfgMode').value;
+        state.settings.cashierPin = (document.getElementById('cfgCashierPin').value || '1234').trim();
+        const adminIdsEl = document.getElementById('cfgAdminIds');
+        if (adminIdsEl) state.settings.adminIds = adminIdsEl.value.trim();
+        const adminPhonesEl = document.getElementById('cfgAdminPhones');
+        if (adminPhonesEl) state.settings.adminPhones = adminPhonesEl.value.trim();
+        saveState();
+        showToast('Настройки акции обновлены!', 'success');
+        renderAdmin();
+      });
+
+      document.getElementById('activateCodeBtn').addEventListener('click', () => {
+        const code = (document.getElementById('activateCodeInput').value || '').trim().toUpperCase();
+        if (!code) { showToast('Введите промокод (например JNR-CF-4821)', 'warning'); return; }
+        const found = state.promoPool.find(p => p.code.toUpperCase() === code);
+        if (!found) { showToast('Промокод не найден', 'error'); return; }
+        if (found.status === 'Погашен') { showToast(`Код ${code} уже активирован (${found.redeemedAt || 'ранее'})!`, 'error'); return; }
+        if (found.status === 'Сгорел') { showToast(`Срок действия кода ${code} истёк.`, 'error'); return; }
+        if (found.status === 'Свободен') { showToast(`Код ${code} ещё не выдан ни одному участнику.`, 'warning'); return; }
+        found.status = 'Погашен';
+        found.redeemedAt = new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        found.redeemedBy = 'Арендатор (Админка)';
+        saveState();
+        syncToGas('redeemPrize', found);
+        showToast(`Промокод ${code} (${found.type}) успешно активирован!`, 'success');
+        renderAdmin();
+      });
+
+      document.getElementById('addPromoBatchBtn').addEventListener('click', () => {
+        const cat = document.getElementById('newPrizeCat').value;
+        const customName = document.getElementById('newPrizeName').value.trim();
+        const defaultName = cat === 'unique' ? 'Сертификат арендатора ТЦ Жаннур' : 'Кофе в подарок (Coffee Boom)';
+        const prefix = cat === 'unique' ? 'JNR-UNQ-' : 'JNR-GR-';
+        const code = prefix + Math.floor(1000 + Math.random() * 8999);
+        state.promoPool.unshift({
+          id: 'p' + Date.now(),
+          category: cat,
+          code,
+          type: customName || defaultName,
+          status: 'Свободен',
+          ownerTg: '',
+          expires: '31.01.2027',
+          weekKey: ''
+        });
+        saveState();
+        showToast(`${cat === 'unique' ? 'Уникальный' : 'Гарантированный'} приз ${code} добавлен`, 'success');
+        renderAdmin();
+      });
+
+      document.getElementById('runRaffleBtn').addEventListener('click', () => {
+        const alreadyWonUnique = new Set(
+          state.promoPool
+            .filter(pr => pr.category === 'unique' && pr.weekKey === state.settings.currentWeekKey && pr.ownerTg)
+            .map(pr => pr.ownerTg)
+        );
+        const ticketBag = [];
+        participants.forEach(p => {
+          if (alreadyWonUnique.has(p.tgId)) return; // 1 человек = макс. 1 уникальный приз в неделю
+          for (let i = 0; i < p.tickets; i++) ticketBag.push(p);
+        });
+        if (!ticketBag.length) {
+          showToast(alreadyWonUnique.size > 0
+            ? 'Все участники с билетами уже получили по 1 уникальному призу на этой неделе!'
+            : `Нет билетов за неделю (нужно минимум ${formatTenge(threshold)} на участника)`, 'warning');
+          return;
+        }
+        const winner = ticketBag[Math.floor(Math.random() * ticketBag.length)];
+        const prizeObj = state.promoPool.find(p => p.category === 'unique' && p.status === 'Свободен');
+        if (!prizeObj) {
+          showToast('В пуле нет свободных уникальных призов! Добавьте их слева.', 'warning');
+          return;
+        }
+        prizeObj.status = 'Выдан';
+        prizeObj.ownerTg = winner.tgId;
+        prizeObj.weekKey = state.settings.currentWeekKey;
+        prizeObj.expires = state.settings.nextMondayLabel;
+        const masked = winner.phone.slice(0, 6) + ' *** ** ' + winner.phone.slice(-2);
+        const ticketLabel = `W-${state.settings.currentWeekKey.split('-')[1] || '52'}-${Math.floor(100 + Math.random() * 899)}`;
+        state.winners.unshift({
+          date: new Date().toLocaleDateString('ru-RU'),
+          ticketId: ticketLabel,
+          phoneMask: masked,
+          name: winner.name,
+          prize: prizeObj.type
+        });
+        saveState();
+        try {
+          confetti({ particleCount: 90, spread: 70, origin: { y: 0.5 }, colors: ['#C9223F', '#d1baa6', '#000000'] });
+        } catch (e) {}
+        renderAdmin();
+        const box = document.getElementById('raffleWinnerBox');
+        if (box) {
+          box.classList.remove('hidden');
+          box.innerHTML = `<div class="text-xs text-jannur-red font-bold uppercase">Победитель недели выбран!</div><div class="font-display font-black text-xl text-black mt-1">${winner.name} (${winner.tickets} бил.)</div><div class="text-xs text-black font-semibold mt-0.5">${prizeObj.type}</div><div class="text-[11px] text-jannur-slate">${masked} · Промокод: ${prizeObj.code}</div>`;
+        }
+      });
+
+      document.getElementById('toggleDrawWindowBtn').addEventListener('click', () => {
+        state.settings.simulateDrawWindow = !state.settings.simulateDrawWindow;
+        saveState();
+        showToast(state.settings.simulateDrawWindow
+          ? 'Включена пауза приёма чеков (Вс 21:00 – Пн 10:00). Проверьте Mini App!'
+          : 'Приём чеков снова открыт.', 'info');
+        renderAdmin();
+        renderMiniApp();
+      });
+
+      document.getElementById('weeklyCloseBtn').addEventListener('click', () => {
+        // 1. Сжигаем все неиспользованные призы прошлых недель (срок 1 неделя до следующего розыгрыша)
+        let expiredCount = 0;
+        state.promoPool.forEach(pr => {
+          if (pr.status === 'Выдан' && pr.weekKey && pr.weekKey !== state.settings.currentWeekKey) {
+            pr.status = 'Сгорел';
+            expiredCount += 1;
+          } else if (pr.status === 'Выдан' && !pr.weekKey) {
+            pr.status = 'Сгорел';
+            expiredCount += 1;
+          }
+        });
+        // 2. Переходим на следующую неделю для рассылки новых гарантированных призов (срок = до следующего понедельника)
+        const closingWeek = state.settings.currentWeekKey;
+        const eligible = getWeekEligibleParticipants().filter(p => p.tickets >= 1);
+        advanceWeekDates();
+        const newExpires = state.settings.nextMondayLabel;
+        let sentCount = 0;
+        let skippedNoPrize = 0;
+        eligible.forEach(p => {
+          if (p.hasGuaranteedThisWeek) return;
+          const freeGift = state.promoPool.find(pr => (pr.category || 'guaranteed') === 'guaranteed' && pr.status === 'Свободен');
+          if (freeGift) {
+            freeGift.status = 'Выдан';
+            freeGift.ownerTg = p.tgId;
+            freeGift.weekKey = closingWeek;
+            freeGift.expires = newExpires;
+            sentCount += 1;
+          } else {
+            skippedNoPrize += 1;
+          }
+        });
+        let archivedCount = 0;
+        state.receipts.forEach(r => {
+          if (!r.archived) {
+            r.archived = true;
+            if (!r.weekKey) r.weekKey = state.settings.currentWeekKey;
+            archivedCount += 1;
+          }
+        });
+        const closedWeek = closingWeek;
+        state.weekClosings.unshift({
+          weekKey: closedWeek,
+          closedAt: new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
+          sentCount,
+          archivedCount,
+          expiredCount
+        });
+        saveState();
+        syncToGas('weeklyMondayClose', { closedWeek, sentCount, archivedCount, expiredCount });
+        const msg = skippedNoPrize > 0
+          ? `Неделя ${closedWeek} закрыта: сгорело ${expiredCount}, разослано ${sentCount} призов (${skippedNoPrize} без кода), сброшено ${archivedCount} чеков.`
+          : `Неделя ${closedWeek} закрыта: сгорело ${expiredCount}, разослано ${sentCount} призов (срок до ${newExpires}), сброшено ${archivedCount} чеков!`;
+        showToast(msg, skippedNoPrize > 0 ? 'warning' : 'success');
+        renderAdmin();
+      });
+
+      document.getElementById('sendBroadcastBtn').addEventListener('click', () => {
+        const txt = document.getElementById('broadcastMsg').value.trim();
+        if (!txt) return;
+        showToast(`Рассылка отправлена по сегменту: ${document.getElementById('broadcastSeg').value}`, 'success');
+      });
+    }
+
+    function renderAdminSheets(container) {
+      const gasScript = `// Google Apps Script (Code.gs) для ТЦ «Жаннур»
+// Развернуть как Web App (Доступ: Все)
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000); // Защита от одновременных дублей и гонки за промокодами
+  try {
+    const data = JSON.parse(e.postData.contents);
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    if (data.action === 'addReceipt') {
+      const nowKz = new Date(Utilities.formatDate(new Date(), 'Asia/Almaty', "yyyy-MM-dd'T'HH:mm:ss"));
+      const dayKz = nowKz.getDay();
+      const hourKz = nowKz.getHours();
+      if ((dayKz === 0 && hourKz >= 21) || (dayKz === 1 && hourKz < 10)) {
+        return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'Определение победителей (Вс 21:00 – Пн 10:00)' })).setMimeType(ContentService.MimeType.JSON);
+      }
+      const sheet = ss.getSheetByName('Чеки');
+      const r = data.payload;
+      sheet.appendRow([r.date, r.tgId, r.userName, r.phone, r.store, r.bin, r.amount, r.ofd, r.uniqueKey, r.status, r.ticketId]);
+    }
+    if (data.action === 'claimPrize') {
+      const sheet = ss.getSheetByName('Настройки_и_Призы');
+      const rows = sheet.getDataRange().getValues();
+      for (let i = 1; i < rows.length; i++) {
+        if (rows[i][0] === data.payload.code && rows[i][2] === 'Свободен') {
+          sheet.getRange(i + 1, 3).setValue('Выдан');
+          sheet.getRange(i + 1, 4).setValue(data.payload.ownerTg);
+          break;
+        }
+      }
+    }
+    if (data.action === 'redeemPrize') {
+      const sheet = ss.getSheetByName('Настройки_и_Призы');
+      const rows = sheet.getDataRange().getValues();
+      for (let i = 1; i < rows.length; i++) {
+        if (rows[i][0] === data.payload.code && rows[i][2] === 'Выдан') {
+          sheet.getRange(i + 1, 3).setValue('Погашен');
+          sheet.getRange(i + 1, 7).setValue(new Date()); // Дата активации кассиром
+          break;
+        }
+      }
+    }
+    return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Триггер: каждый понедельник в 10:00 (UTC+5, Asia/Almaty)
+// Приём чеков закрывается в Вс 21:00; окно Вс 21:00 – Пн 10:00 для определения победителя
+// Настроить в Apps Script -> Триггеры -> weeklyMondayClose -> По времени -> Еженедельно (Понедельник)
+function weeklyMondayClose() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const recSheet = ss.getSheetByName('Чеки');
+    const prizeSheet = ss.getSheetByName('Настройки_и_Призы');
+    const recs = recSheet.getDataRange().getValues();
+    const prizes = prizeSheet.getDataRange().getValues();
+    // Сжигаем неиспользованные призы прошлой недели (срок 1 неделя)
+    for (let j = 1; j < prizes.length; j++) {
+      if (prizes[j][2] === 'Выдан') {
+        prizeSheet.getRange(j + 1, 3).setValue('Сгорел');
+        prizes[j][2] = 'Сгорел';
+      }
+    }
+    const THRESHOLD = 10000; // Минимум 1 билет за неделю (Пн–Вс)
+    const weeklySums = {};
+    for (let i = 1; i < recs.length; i++) {
+      if (recs[i][9] === 'Принят' && recs[i][11] !== 'Архив') {
+        const tgId = String(recs[i][1]);
+        weeklySums[tgId] = (weeklySums[tgId] || 0) + Number(recs[i][6] || 0);
+      }
+      if (recs[i][11] !== 'Архив') {
+        recSheet.getRange(i + 1, 12).setValue('Архив'); // Сброс чеков прошлой недели
+      }
+    }
+    const eligibleTgIds = Object.keys(weeklySums).filter(tgId => weeklySums[tgId] >= THRESHOLD);
+    eligibleTgIds.forEach(tgId => {
+      for (let j = 1; j < prizes.length; j++) {
+        // Колонка F (index 5) = category ('guaranteed' | 'unique')
+        if (prizes[j][5] === 'guaranteed' && prizes[j][2] === 'Свободен') {
+          prizeSheet.getRange(j + 1, 3).setValue('Выдан');
+          prizeSheet.getRange(j + 1, 4).setValue(tgId);
+          prizes[j][2] = 'Выдан';
+          // Здесь вызов Telegram Bot API sendMessage(tgId, ...)
+          break;
+        }
+      }
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}`;
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-sm space-y-4">
+            <h3 class="font-display font-bold text-base text-black">Подключение к вашей Google Таблице</h3>
+            <p class="text-xs text-jannur-slate leading-relaxed">
+              Сейчас приложение работает на встроенной локальной модели данных. Чтобы подключить реальную Google Таблицу: создайте 5 листов (<code>Арендаторы</code>, <code>Настройки_и_Призы</code>, <code>Чеки</code>, <code>Участники</code>, <code>Победители</code>), вставьте скрипт справа в <strong>Расширения → Apps Script</strong> и укажите URL веб-приложения:
+            </p>
+            <div class="flex gap-2">
+              <input id="gasUrlInput" type="url" value="${state.gasUrl}" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2 rounded-xl border border-stone-200 text-xs font-mono" />
+              <button id="saveGasUrlBtn" class="px-4 py-2 rounded-xl bg-jannur-red text-white text-xs font-semibold hover:bg-jannur-redDark">Сохранить</button>
+            </div>
+            <div class="pt-3 border-t border-stone-100 space-y-2">
+              <div class="text-xs font-bold text-black">Экспорт готовых листов для импорта в Google Sheets:</div>
+              <div class="flex flex-wrap gap-2">
+                <button id="dlTenantsCsv" class="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-xs font-medium">Арендаторы.csv</button>
+                <button id="dlPrizesCsv" class="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-xs font-medium">Призы.csv</button>
+                <button id="dlUsersCsv" class="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-xs font-medium">Участники.csv</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-black text-stone-100 rounded-2xl p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs text-jannur-nude font-bold">Code.gs (Google Apps Script + LockService)</span>
+              <button id="copyGasCodeBtn" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>Копировать</span>
+              </button>
+            </div>
+            <pre class="text-[11px] font-mono leading-relaxed overflow-x-auto max-h-72 custom-scroll text-stone-300"><code>${gasScript.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('saveGasUrlBtn').addEventListener('click', () => {
+        state.gasUrl = document.getElementById('gasUrlInput').value.trim();
+        saveState();
+        document.getElementById('sheetsStatusLabel').textContent = state.gasUrl ? 'Google Apps Script подключён' : 'Google Sheets Sync (Локальная БД)';
+        showToast('URL скрипта сохранён', 'success');
+      });
+
+      document.getElementById('copyGasCodeBtn').addEventListener('click', () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(gasScript).then(() => showToast('Код Code.gs скопирован!', 'success')).catch(() => fallbackCopy(gasScript));
+        } else {
+          fallbackCopy(gasScript);
+        }
+      });
+
+      document.getElementById('dlTenantsCsv').addEventListener('click', () => downloadCsv('Арендаторы.csv', ['Название', 'Этаж', 'Категория', 'БИН', 'ККМ', 'Адрес'], state.tenants.map(t => [t.name, t.floor, t.category, t.bin, t.kkm, t.address])));
+      document.getElementById('dlPrizesCsv').addEventListener('click', () => downloadCsv('Настройки_и_Призы.csv', ['Промокод', 'Тип приза', 'Статус', 'TelegramID', 'Срок', 'Категория', 'Неделя'], state.promoPool.map(p => [p.code, p.type, p.status, p.ownerTg, p.expires, p.category || 'guaranteed', p.weekKey || ''])));
+      document.getElementById('dlUsersCsv').addEventListener('click', () => downloadCsv('Участники.csv', ['TelegramID', 'Имя', 'Телефон', 'Билеты', 'Попытки фрода', 'Чёрный список'], state.users.map(u => [u.tgId, u.name, u.phone, u.tickets, u.failedAttempts, u.blacklisted ? 'Да' : 'Нет'])));
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('Код Code.gs скопирован!', 'success'); } catch (e) {}
+      ta.remove();
+    }
+
+    function downloadCsv(filename, headers, rows) {
+      const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Файл ${filename} скачан`, 'info');
+    }
+
+    // ==================== GLOBAL EVENT WIRING ====================
+    function switchLang(lang) {
+      state.lang = lang;
+      saveState();
+      if (state.mode === 'miniapp') renderMiniApp();
+      else renderAdmin();
+    }
+
+    function switchMode(mode) {
+      state.mode = mode;
+      saveState();
+      const miniSec = document.getElementById('miniAppSection');
+      const adminSec = document.getElementById('adminSection');
+      const mBtn = document.getElementById('modeMiniAppBtn');
+      const aBtn = document.getElementById('modeAdminBtn');
+
+      if (mode === 'miniapp') {
+        miniSec.classList.remove('hidden');
+        adminSec.classList.add('hidden');
+        mBtn.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-jannur-red text-white shadow-sm';
+        aBtn.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-jannur-graphite hover:text-black';
+        renderMiniApp();
+      } else {
+        miniSec.classList.add('hidden');
+        adminSec.classList.remove('hidden');
+        aBtn.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-black text-white shadow-sm';
+        mBtn.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-jannur-graphite hover:text-black';
+        renderAdmin();
+      }
+      lucide.createIcons();
+    }
+
+    document.getElementById('modeMiniAppBtn').addEventListener('click', () => switchMode('miniapp'));
+    document.getElementById('modeAdminBtn').addEventListener('click', () => switchMode('admin'));
+    document.getElementById('langRuBtn').addEventListener('click', () => switchLang('ru'));
+    document.getElementById('langKzBtn').addEventListener('click', () => switchLang('kz'));
+    document.getElementById('miniLangToggleBtn').addEventListener('click', () => switchLang(state.lang === 'ru' ? 'kz' : 'ru'));
+
+    document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+    document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modalBackdrop') closeModal();
+    });
+
+    document.getElementById('tgBackBtn').addEventListener('click', () => {
+      state.miniPage = 'home';
+      renderMiniApp();
+    });
+
+    document.getElementById('resetDemoUserBtn').addEventListener('click', () => {
+      state.currentUser.registered = false;
+      state.currentUser.agreedRules = false;
+      state.miniPage = 'onboarding';
+      saveState();
+      renderMiniApp();
+      showToast(state.lang === 'kz' ? 'Сессия бастапқы экранға қайтарылды' : 'Сессия сброшена к экрану регистрации', 'info');
+    });
+
+    document.querySelectorAll('.mini-nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.miniPage = btn.dataset.page;
+        state.scannerState.result = null; state.scannerState.ocrDraft = null;
+        saveState();
+        renderMiniApp();
+      });
+    });
+
+    document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.adminTab = btn.dataset.adminTab;
+        saveState();
+        renderAdmin();
+      });
+    });
+
+    function applyRoleVisibility(role) {
+      const header = document.getElementById('globalHeader');
+      const miniSec = document.getElementById('miniAppSection');
+      if (role === 'guest') {
+        if (header) header.classList.add('hidden');
+        if (miniSec) {
+          miniSec.classList.remove('py-4', 'sm:py-6', 'px-2', 'sm:px-4');
+          miniSec.classList.add('p-0');
+        }
+        switchMode('miniapp');
+      } else if (role === 'admin') {
+        if (header) header.classList.remove('hidden');
+        switchMode('admin');
+      } else {
+        if (header) header.classList.remove('hidden');
+        switchMode(state.mode || 'miniapp');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        if (window.Telegram && window.Telegram.WebApp) {
+          window.Telegram.WebApp.ready();
+          window.Telegram.WebApp.expand();
+        }
+      } catch (e) {}
+
+      const params = new URLSearchParams(window.location.search);
+      const hash = (window.location.hash || '').toLowerCase();
+      const urlRole = (params.get('role') || '').toLowerCase();
+      const tgUser = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe
+        ? window.Telegram.WebApp.initDataUnsafe.user
+        : null;
+
+      if (tgUser && tgUser.id) {
+        const tgIdStr = String(tgUser.id);
+        state.currentUser.telegramId = tgIdStr;
+        if (tgUser.first_name) {
+          state.currentUser.name = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ');
+        }
+        if (isAdminAccount(tgIdStr, state.currentUser.registered ? state.currentUser.phone : '') || urlRole === 'admin' || hash === '#admin') {
+          applyRoleVisibility('admin');
+        } else {
+          applyRoleVisibility('guest');
+        }
+        return;
+      }
+
+      if (urlRole === 'admin' || hash === '#admin') {
+        applyRoleVisibility('admin');
+      } else if (urlRole === 'guest' || hash === '#guest') {
+        applyRoleVisibility('guest');
+      } else {
+        applyRoleVisibility('demo');
+      }
+    });
+  </script>
+</body>
+</html>
