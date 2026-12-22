@@ -1289,16 +1289,30 @@
       } else if (s.busy) {
         const pct = Math.max(5, Math.min(100, s.ocrProgress || 10));
         bodyHtml = `
-          <div class="bg-white rounded-3xl p-6 text-center border border-stone-200 space-y-3.5 page-enter">
-            <div class="w-12 h-12 mx-auto rounded-full border-4 border-jannur-red/20 border-t-jannur-red animate-spin"></div>
+          <div id="ocrBusyCard" class="bg-white rounded-3xl p-7 text-center border border-stone-200 shadow-sm space-y-5">
+            <div class="relative w-20 h-24 mx-auto rounded-2xl bg-jannur-bg border border-stone-200 overflow-hidden flex items-center justify-center">
+              <div class="space-y-1.5 w-12 opacity-40">
+                <div class="h-1.5 bg-stone-400 rounded-full w-full"></div>
+                <div class="h-1.5 bg-stone-400 rounded-full w-4/5"></div>
+                <div class="h-1.5 bg-stone-400 rounded-full w-full"></div>
+                <div class="h-1.5 bg-stone-400 rounded-full w-3/5"></div>
+                <div class="h-1.5 bg-stone-400 rounded-full w-full"></div>
+              </div>
+              <div class="scan-laser absolute left-1 right-1 h-0.5 bg-jannur-red shadow-[0_0_10px_2px_rgba(201,34,63,0.65)] rounded-full"></div>
+            </div>
             <div>
               <div class="font-display font-bold text-base text-black">${t('checkingOfd')}</div>
-              <div class="text-xs text-jannur-slate mt-1">${s.ocrStatusText || t('checkingOfdSub')}</div>
+              <div id="ocrProgressText" class="text-xs text-jannur-slate mt-1">${s.ocrStatusText || t('checkingOfdSub')}</div>
             </div>
-            <div class="w-full bg-stone-100 rounded-full h-2.5 overflow-hidden">
-              <div class="bg-jannur-red h-full rounded-full transition-all duration-300" style="width:${pct}%"></div>
+            <div class="space-y-1.5">
+              <div class="w-full bg-stone-100 rounded-full h-2.5 overflow-hidden">
+                <div id="ocrProgressBar" class="bg-gradient-to-r from-jannur-red to-rose-400 h-full rounded-full transition-all duration-300 ease-out" style="width:${pct}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] font-mono text-jannur-slate">
+                <span>OCR</span>
+                <span id="ocrProgressPct" class="font-bold text-black">${pct}%</span>
+              </div>
             </div>
-            <div class="text-[11px] font-mono text-jannur-slate">${pct}%</div>
           </div>
         `;
       } else if (s.ocrDraft) {
@@ -1489,6 +1503,45 @@
 
     function escapeAttr(str) {
       return escapeHtml(str).replace(/"/g, '&quot;');
+    }
+
+    function compressReceiptImage(dataUrl, maxDim = 1280, quality = 0.72) {
+      return new Promise((resolve) => {
+        if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image')) {
+          return resolve(dataUrl || '');
+        }
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width || 1000;
+          let h = img.height || 1000;
+          const scale = Math.min(1, maxDim / Math.max(w, h));
+          w = Math.max(1, Math.round(w * scale));
+          h = Math.max(1, Math.round(h * scale));
+          const cvs = document.createElement('canvas');
+          cvs.width = w;
+          cvs.height = h;
+          const ctx = cvs.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          try {
+            resolve(cvs.toDataURL('image/jpeg', quality));
+          } catch (e) {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    function extractDriveFileId(url) {
+      if (!url || typeof url !== 'string') return '';
+      const m1 = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+      if (m1) return m1[1];
+      const m2 = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (m2) return m2[1];
+      return '';
     }
 
     function preprocessReceiptImage(dataUrl) {
@@ -1742,7 +1795,7 @@
           cvs.height = viewport.height;
           const ctx = cvs.getContext('2d');
           await firstPage.render({ canvasContext: ctx, viewport }).promise;
-          previewDataUrl = cvs.toDataURL('image/png');
+          previewDataUrl = cvs.toDataURL('image/jpeg', 0.78);
 
           if (rawText.replace(/\s+/g, '').length >= 20) {
             confidence = 98;
@@ -1761,11 +1814,12 @@
         }
       }
 
+      const compressedPdfPreview = previewDataUrl ? await compressReceiptImage(previewDataUrl, 1280, 0.72) : '';
       const parsed = parseReceiptOcrText(rawText);
       state.scannerState.busy = false;
       state.scannerState.ocrProgress = 0;
       state.scannerState.ocrDraft = {
-        photoData: previewDataUrl || 'demo_receipt',
+        photoData: compressedPdfPreview || previewDataUrl || 'demo_receipt',
         fileName,
         storeName: parsed.storeName,
         bin: parsed.bin,
@@ -1805,7 +1859,12 @@
                 } else if (info.status.includes('loading')) {
                   state.scannerState.ocrStatusText = isKz ? 'OCR модулі жүктелуде...' : 'Загрузка OCR-модуля...';
                 }
-                renderMiniApp();
+                const barEl = document.getElementById('ocrProgressBar');
+                const pctEl = document.getElementById('ocrProgressPct');
+                const txtEl = document.getElementById('ocrProgressText');
+                if (barEl) barEl.style.width = state.scannerState.ocrProgress + '%';
+                if (pctEl) pctEl.textContent = state.scannerState.ocrProgress + '%';
+                if (txtEl) txtEl.textContent = state.scannerState.ocrStatusText;
               }
             }
           });
@@ -1818,11 +1877,12 @@
         }
       }
 
+      const compressedPhotoUrl = await compressReceiptImage(dataUrl, 1280, 0.72);
       const parsed = parseReceiptOcrText(rawText);
       state.scannerState.busy = false;
       state.scannerState.ocrProgress = 0;
       state.scannerState.ocrDraft = {
-        photoData: dataUrl,
+        photoData: compressedPhotoUrl || dataUrl,
         fileName,
         storeName: parsed.storeName,
         bin: parsed.bin,
@@ -2432,10 +2492,15 @@
         btn.addEventListener('click', () => {
           const rec = state.receipts.find(x => x.id === btn.dataset.viewPhoto);
           if (!rec) return;
+          const driveId = rec.photoData && rec.photoData.startsWith('http') ? extractDriveFileId(rec.photoData) : '';
+          const driveThumb = driveId ? `https://drive.google.com/thumbnail?id=${driveId}&sz=w1200` : '';
           const imgHtml = rec.photoData && rec.photoData.startsWith('http')
-            ? `<div class="mb-3 p-4 rounded-xl bg-stone-50 border border-stone-200 text-center space-y-2">
-                 <div class="text-xs text-jannur-slate">Фото сохранено на Google Диске</div>
-                 <a href="${escapeAttr(rec.photoData)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-jannur-red text-white text-xs font-bold hover:bg-jannur-redDark">Открыть фото чека</a>
+            ? `<div class="mb-3 rounded-xl bg-stone-50 border border-stone-200 overflow-hidden text-center">
+                 ${driveThumb ? `<img src="${driveThumb}" alt="Фото чека" class="w-full max-h-[340px] object-contain bg-stone-100" onerror="this.style.display='none';" />` : ''}
+                 <div class="p-3 space-y-1.5">
+                   <div class="text-[11px] text-jannur-slate">Фото сохранено на Google Диске</div>
+                   <a href="${escapeAttr(rec.photoData)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-jannur-red text-white text-xs font-bold hover:bg-jannur-redDark">Открыть оригинал на Диске</a>
+                 </div>
                </div>`
             : rec.photoData && rec.photoData.startsWith('data:image')
             ? `<img src="${rec.photoData}" class="max-w-full h-auto rounded-xl border border-stone-200 mb-3" alt="Чек" />`
